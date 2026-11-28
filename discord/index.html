@@ -893,7 +893,10 @@ function spcHands(pl,dt){const k=Math.min(1,dt*14);
   for(const h of pl.hands){if(h.g)continue;const lg=SP_LEG[h.side<0?'L':'R'],sh=spcPt(pl,lg[0],lg[1]),rp=spcRestPt(pl,h);let tx=rp[0],ty=rp[1];
     if(h.want&&!h.c){let bd=ARM+COIN_REACH-6,bc=null;
       for(const c of COINS){if(c.st>1||c.holder>=0)continue;const d=Math.hypot(c.x-sh[0],c.y-sh[1]);if(d<bd){bd=d;bc=c}}
-      if(bc){const d=Math.hypot(bc.x-sh[0],bc.y-sh[1])||1,r=Math.min(d,ARM);tx=sh[0]+(bc.x-sh[0])/d*r;ty=sh[1]+(bc.y-sh[1])/d*r}}
+      let bb=null;for(const o of OBS){if(o.type!=='button'||o.pressed)continue;const r=o.r,px=Math.max(r[0],Math.min(sh[0],r[0]+r[2])),py=Math.max(r[1],Math.min(sh[1],r[1]+r[3])),d=Math.hypot(px-sh[0],py-sh[1]);   // a button (moving-platform switch) is a target too
+        if(d<bd){bd=d;bc={x:px,y:py};bb=o}}
+      if(bc){const d=Math.hypot(bc.x-sh[0],bc.y-sh[1])||1,r=Math.min(d,ARM);tx=sh[0]+(bc.x-sh[0])/d*r;ty=sh[1]+(bc.y-sh[1])/d*r;
+        if(bb&&h.spx!==undefined&&Math.hypot(pl.p.x+h.spx-bc.x,pl.p.y+h.spy-bc.y)<22)swxPress(bb)}}   // the disc touches the button = pressed (as grabbing it does on normal levels)
     const ox=tx-pl.p.x,oy=ty-pl.p.y;   // own smoothed position RELATIVE to the rocket (it moves with it, no lag); the normal aiming code's h.x / h.y is overridden
     if(h.spx===undefined||Math.hypot(h.spx-ox,h.spy-oy)>400){h.spx=ox;h.spy=oy}
     h.spx+=(ox-h.spx)*k;h.spy+=(oy-h.spy)*k;h.x=pl.p.x+h.spx;h.y=pl.p.y+h.spy}}
@@ -901,6 +904,8 @@ function spcTilt(pl){const t=Math.max(-1,Math.min(1,pl.v.x/SPC_SPD))*.24;pl.tilt
   for(const s of[-1,1]){const c=spcPt(pl,SPF_X+s*150,SPF_Y+70),rr=24;   // the wide saucer is solid too (2 extra circles at its edges), not only the frog's body
     for(const r of P){if(r[0]>1e8||r.tri)continue;const qx=Math.max(r[0],Math.min(c[0],r[0]+r[2])),qy=Math.max(r[1],Math.min(c[1],r[1]+r[3])),dx=c[0]-qx,dy=c[1]-qy,d=Math.hypot(dx,dy);
       if(d<rr&&d>0.001){const nx=dx/d,ny=dy/d,o=rr-d;pl.p.x+=nx*o;pl.p.y+=ny*o;c[0]+=nx*o;c[1]+=ny*o;const vn=pl.v.x*nx+pl.v.y*ny;if(vn<0){pl.v.x-=nx*vn;pl.v.y-=ny*vn}}}}}
+function spcHazard(pl){const a=spcPt(pl,SPF_X-150,SPF_Y+70),b=spcPt(pl,SPF_X+150,SPF_Y+70);   // saws / spinning bars: the whole saucer counts, not only the frog
+  return hazardAt(pl.p)||hazardAt({x:a[0],y:a[1]})||hazardAt({x:b[0],y:b[1]})}
 function spcHit(pl){SPC.fx.push({x:pl.p.x,y:pl.p.y,t:time,big:1});sfx(520,140,.3,'square',.13);place(pl);pl.spcInv=time+1}
 function spcStep(dt,act){if(!SPC.on||net.role==='client')return;
   for(const o of OBS){if(o.type!=='ballgun')continue;
@@ -1697,7 +1702,7 @@ function step(dt){
       const held=pl.hands.some(h=>h.g)||act.some(q=>q!==pl&&q.hands.some(h=>h.g&&h.t===pl));
       if(out&&!held)pl.outT=(pl.outT||0)+dt;else pl.outT=0;
       if(pl.outT>=1.5){die(pl);continue}}
-    {const hz=hazardAt(pl.p);if(hz){hazardDie(pl,hz[0],hz[1]);continue}}
+    {const hz=SPC.on?spcHazard(pl):hazardAt(pl.p);if(hz){hazardDie(pl,hz[0],hz[1]);continue}}
     { // goal: the whole body must be INSIDE the zone (edge = not yet). Once in, the player stays 'done' until the body has left the zone completely.
       const mx=Math.min(GOAL_IN,GZ.w*0.4),my=Math.min(GOAL_IN,GZ.h*0.4);
       const inside=pl.p.x>=GZ.x+mx&&pl.p.x<=GZ.x+GZ.w-mx&&pl.p.y>=GZ.y+my&&pl.p.y<=GZ.y+GZ.h-my;
