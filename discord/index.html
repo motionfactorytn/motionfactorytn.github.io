@@ -446,7 +446,7 @@ div.mwallet{cursor:default}div.mwallet:hover{transform:none}
 <div class="mwrap" style="--cw:330;--d:.26s;--fl:5.7s;--fr:.5deg;--r0:5deg"><button class="mcard mc-tv" data-mgo="tvs" aria-label="Team Versus"></button></div>
 <div class="mwrap" style="--cw:329;--d:.34s;--fl:4.9s;--fr:-.6deg;--r0:-6deg"><button class="mcard mc-created" data-mgo="credits" aria-label="Created By"></button></div></div>
 </div>
-<div class="mutil"><button id="binvite" type="button" class="mpill minv"><span class="minv-ic">👋</span>Invite friends<b class="minv-b">+5 <i class="coinic"></i></b></button><button id="bspace" type="button" class="mpill">🚀 Space</button><button data-go="settings" class="mpill">Settings ⚙</button><button id="btut" type="button" class="mpill">Tutorial 🎓</button><button id="bctl" type="button" class="mpill">Controls 🎮</button><button id="bdeflevel" class="mpill hid">Back to campaign</button><button data-go="shop" class="mpill mshop"><span class="msh-ic">🛍️</span>Shop</button></div>
+<div class="mutil"><button id="binvite" type="button" class="mpill minv"><span class="minv-ic">👋</span>Invite friends<b class="minv-b">+5 <i class="coinic"></i></b></button><button data-go="settings" class="mpill">Settings ⚙</button><button id="btut" type="button" class="mpill">Tutorial 🎓</button><button id="bctl" type="button" class="mpill">Controls 🎮</button><button id="bdeflevel" class="mpill hid">Back to campaign</button><button data-go="shop" class="mpill mshop"><span class="msh-ic">🛍️</span>Shop</button></div>
 <div id="lvnote" class="note"></div></div></div>
 <div id="tvgames" class="scr hid"><div class="mroot"><div class="vsb hid">VERSUS</div><div class="mgrid" id="tgrid" style="flex-direction:column;align-items:center">
 <div class="mwrap" style="--cw:330;--d:.05s;--fl:5.4s;--r0:-4deg"><button class="mcard mc-bball" data-mgo="tvbb" aria-label="Basketball"></button></div>
@@ -948,27 +948,6 @@ function spcDrawRocket(pl,sx,sy){const t=curT();if(pl.spcInv>time&&Math.floor(t*
   ctx.restore();
   for(const h of pl.hands){const im=SP_IMG[h.side<0?'L':'R'];if(!im.complete||!im.naturalWidth)continue;   // the L / R discs = the gloves
     ctx.save();ctx.translate(h.x,h.y);ctx.rotate(a);ctx.drawImage(im,-im.naturalWidth*SPK/2,-im.naturalHeight*SPK/2,im.naturalWidth*SPK,im.naturalHeight*SPK);ctx.restore()}}
-
-/* menu button "🚀 Space" (Discord test): play the built-in test level, or load a level file made with the Space Level Editor */
-const SPC_TEST="{\"format\":\"blobswing-level\",\"version\":3,\"name\":\"space test\",\"space\":true,\"platforms\":[[-700,-500,1900,40,\"s1\"],[-700,560,1900,40,\"s1\"],[-700,-500,40,1100,\"s1\"],[1160,-500,40,1100,\"s1\"],[300,150,200,30,\"s2\"]],\"goal\":{\"x\":1050,\"y\":-380},\"goalZone\":{\"x\":950,\"y\":-460,\"w\":200,\"h\":180},\"start\":{\"x\":-560,\"y\":400,\"gap\":80},\"camera\":{\"x\":250,\"y\":50,\"w\":2100,\"fixed\":true},\"obstacles\":[{\"type\":\"ballgun\",\"x\":250,\"y\":-120,\"every\":2.5,\"gap\":0.12,\"fast\":650,\"slow\":300},{\"type\":\"key\",\"x\":-500,\"y\":-300,\"link\":\"B\"},{\"type\":\"door\",\"x\":880,\"y\":-460,\"w\":30,\"h\":260,\"link\":\"B\"}],\"coins\":[{\"x\":-300,\"y\":300,\"rot\":0}]}";
-function spcPlay(L){if(!L||L.format!=='blobswing-level'||!Array.isArray(L.platforms)){alert('This is not a Crazy Frogs level file.');return}
-  try{L.space=true;netStop();customLevel=true;LV.list=[JSON.stringify(L)];LV.i=0;applyLevel(L,true);lvNote('Custom levels: '+levelName);$('msg').style.display='none';show('play')}catch(e){alert('This level could not be loaded: '+e.message)}}
-function spcMenu(){let d=document.getElementById('spcbox');if(d){d.remove();return}
-  const B='display:block;width:100%;margin:6px 0;padding:11px;border:0;border-radius:12px;font:800 15px system-ui,sans-serif;cursor:pointer;';
-  d=document.createElement('div');d.id='spcbox';d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,20,40,.55);display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif';
-  d.innerHTML='<div style="background:#fff;border-radius:18px;padding:18px 20px;width:min(340px,86vw);text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)">'
-   +'<div style="font:900 22px system-ui,sans-serif;color:#1d2a44">🚀 SPACE (test)</div>'
-   +'<p style="color:#55607a;font-size:13px;margin:8px 0 12px">Fly your rocket with the joystick / ZQSD.<br>L / R grab coins · avoid the balls!</p>'
-   +'<button id="spcgo" style="'+B+'background:#2fbf71;color:#fff">Play the test level</button>'
-   +'<button id="spcfile" style="'+B+'background:#3da9fc;color:#fff">Load a space level (.json)</button>'
-   +'<button id="spcx" style="'+B+'background:#e6edf8;color:#1d2a44">Close</button>'
-   +'<input id="spcin" type="file" accept=".json,application/json" style="display:none"></div>';
-  document.body.appendChild(d);
-  d.querySelector('#spcgo').onclick=()=>{d.remove();spcPlay(JSON.parse(SPC_TEST))};
-  d.querySelector('#spcfile').onclick=()=>d.querySelector('#spcin').click();
-  d.querySelector('#spcin').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{d.remove();let L=null;try{L=JSON.parse(t)}catch(x){}spcPlay(L)})};
-  d.querySelector('#spcx').onclick=()=>d.remove();d.onclick=e=>{if(e.target===d)d.remove()}}
-document.addEventListener('click',e=>{if(e.target&&e.target.id==='bspace')spcMenu()});
 function mkObs(o,skins){
   const n=(v,d)=>{v=Number(v);return isFinite(v)?v:d},col=(v,d)=>/^#[0-9a-f]{3,8}$/i.test(String(v))?String(v):d;
   {const t=o&&o.type,x=n(o&&o.x,0),y=n(o&&o.y,0);
