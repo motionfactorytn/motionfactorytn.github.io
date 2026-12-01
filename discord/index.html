@@ -3458,11 +3458,119 @@ let lvSeq=0,lvAsm=null;
 function sendChunked(c){const t=JSON.stringify(levelJSON()),id=++lvSeq,n=Math.max(1,Math.ceil(t.length/12000));for(let i=0;i<n;i++)c.send({k:'lvc',id,n,i,s:t.slice(i*12000,(i+1)*12000)})}
 function sendLevel(c){if(vsOn&&LV.i<VS_BUILTIN)c.send({k:'lvv',i:LV.i});else if(!vsOn&&isCampaignLevel())c.send({k:'lvi',i:lvKey(LV.i)});else sendChunked(c)}
 function clientLevel(apply,c){try{apply();cam.x=CAMC.x;cam.y=CAMC.y;cam.z=VW/CAMC.w}catch(e){try{c.send({k:'needlv'})}catch(e2){}}}
+/* ===== v105 ROOM FINDER (NetPeer) =====
+   Players now FIND each other through Supabase Realtime (the game's own free Supabase project: presence = "is the host here?",
+   broadcast = the WebRTC offer/answer/ICE messages). The old public PeerJS server keeps running next to it as the FALLBACK, so
+   older app versions can still play with this one (new host: both; new player: Supabase first, PeerJS when no Supabase host is found).
+   The game data itself still goes player-to-player (WebRTC data channel, same STUN/TURN servers as PeerJS).
+   NetPeer has only the part of the PeerJS API the game uses: new NetPeer(id) / new NetPeer(), on(open|connection|error|disconnected),
+   connect(id), reconnect(), destroy(), .destroyed, .disconnected; connections: on(open|data|close|error), send(obj), close(), .open */
+/* STUN/TURN: our own Metered TURN (free trial, account "crazyfrogs" – relays players whose direct connection fails, e.g. phones on 4G; port 443 TLS
+   gets through strict networks) first, then the public PeerJS TURN as a backup when our quota is used up. Used by both paths (Supabase and PeerJS). */
+const NP_MU='8e2fa0e58dff44cfa4f2660a',NP_MC='dY3biuxd8EbsmGVl';
+const NP_ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},
+  {urls:['turn:global.relay.metered.ca:80','turn:global.relay.metered.ca:80?transport=tcp'],username:NP_MU,credential:NP_MC},
+  {urls:'turns:global.relay.metered.ca:443?transport=tcp',username:NP_MU,credential:NP_MC},
+  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}],sdpSemantics:'unified-plan'};
+let NP_N=0;const NP_LOG=[];function npLog(t){NP_LOG.push(Math.round(performance.now())+' '+t);if(NP_LOG.length>80)NP_LOG.shift()}
+class NpEv{constructor(){this._h={}}on(e,f){(this._h[e]=this._h[e]||[]).push(f);return this}
+  emit(e,...a){for(const f of (this._h[e]||[]).slice())try{f(...a)}catch(x){console.warn('[net]',x)}}}
+class NpSig extends NpEv{ // one Supabase Realtime channel per room: presence + broadcast
+  constructor(room,key,keep){super();this.topic='realtime:cfroom-'+room;this.key=key;this.keep=!!keep;this.ref=0;this.ws=null;this.joined=false;this.dead=false;this.state=null;this.meta=null;this.go()}
+  go(){if(this.dead)return;let ws;
+    try{ws=new WebSocket(SB_CFG.url.replace(/^http/,'ws')+'/realtime/v1/websocket?apikey='+encodeURIComponent(SB_CFG.key)+'&vsn=1.0.0')}catch(e){npLog('sig no ws');this.emit('fail');return}
+    this.ws=ws;this.joined=false;this.state=null;
+    ws.onopen=()=>{this.raw({topic:this.topic,event:'phx_join',payload:{config:{presence:{key:this.key,enabled:true},broadcast:{self:false,ack:false}}}});
+      clearInterval(this.hb);this.hb=setInterval(()=>this.raw({topic:'phoenix',event:'heartbeat',payload:{}}),25000)};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(!m||m.topic!==this.topic)return;
+      if(m.event==='phx_reply'&&!this.joined){if(m.payload&&m.payload.status==='ok'){this.joined=true;if(this.meta)this.track(this.meta);this.emit('joined')}else{npLog('sig refused');this.emit('fail');try{ws.close()}catch(_){}}}
+      else if(m.event==='presence_state'){this.state=Object.assign({},m.payload);this.emit('state',this.state)}
+      else if(m.event==='presence_diff'){const s=this.state||(this.state={}),d=m.payload||{};for(const k in d.leaves||{})delete s[k];for(const k in d.joins||{})s[k]=d.joins[k];this.emit('state',s)}
+      else if(m.event==='broadcast'&&m.payload&&m.payload.event==='sig')this.emit('msg',m.payload.payload||{});
+      else if(m.event==='phx_error'||m.event==='phx_close'){try{ws.close()}catch(_){}}};
+    ws.onerror=()=>{};
+    ws.onclose=()=>{if(this.ws!==ws)return;clearInterval(this.hb);this.ws=null;const was=this.joined;this.joined=false;npLog('sig down '+was);this.emit('down',was);
+      if(!this.dead&&this.keep)setTimeout(()=>this.go(),2000)}}
+  raw(o){if(this.ws&&this.ws.readyState===1){o.ref=String(++this.ref);try{this.ws.send(JSON.stringify(o));return true}catch(e){}}return false}
+  track(meta){this.meta=meta;if(this.joined)this.raw({topic:this.topic,event:'presence',payload:{type:'presence',event:'track',payload:meta}})}
+  send(p){return this.joined&&this.raw({topic:this.topic,event:'broadcast',payload:{type:'broadcast',event:'sig',payload:p}})}
+  close(){this.dead=true;clearInterval(this.hb);const w=this.ws;this.ws=null;this.joined=false;if(w)try{w.close()}catch(e){}}}
+class NpConn extends NpEv{ // one WebRTC data channel, set up through an NpSig channel
+  constructor(sig,me,to,offerer){super();this.sig=sig;this.me=me;this.to=to;this.open=false;this.closed=false;this.q=[];this.rd=false;
+    const pc=this.pc=new RTCPeerConnection(NP_ICE);
+    pc.onicecandidate=e=>{if(e.candidate)this.sig.send({to:this.to,from:this.me,t:'ice',c:e.candidate.toJSON()})};
+    pc.onconnectionstatechange=()=>{const s=pc.connectionState;clearTimeout(this.dt);if(s==='failed'||s==='closed')this.close();
+      else if(s==='disconnected')this.dt=setTimeout(()=>{if(pc.connectionState==='disconnected')this.close()},10000)}; // gone for 10 s (closed tab, lost network) = left
+    if(offerer){this.dcSet(pc.createDataChannel('cf',{ordered:true}));
+      pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>this.sig.send({to:this.to,from:this.me,t:'offer',sdp:pc.localDescription.toJSON()})).catch(e=>{npLog('offer err '+e);this.close()})}
+    else pc.ondatachannel=e=>this.dcSet(e.channel)}
+  dcSet(dc){this.dc=dc;dc.onopen=()=>{if(this.closed)return;this.open=true;this.emit('open')};dc.onclose=()=>this.close();
+    dc.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}this.emit('data',m)}}
+  async signal(p){const pc=this.pc;if(this.closed)return;
+    try{if(p.t==='offer'){await pc.setRemoteDescription(p.sdp);this.rd=true;this.flush();await pc.setLocalDescription(await pc.createAnswer());this.sig.send({to:this.to,from:this.me,t:'answer',sdp:pc.localDescription.toJSON()})}
+      else if(p.t==='answer'){if(pc.signalingState!=='have-local-offer')return;await pc.setRemoteDescription(p.sdp);this.rd=true;this.flush()}
+      else if(p.t==='ice'&&p.c){if(this.rd)await pc.addIceCandidate(p.c);else this.q.push(p.c)}}
+    catch(e){npLog('signal err '+(e&&e.message))}}
+  flush(){const q=this.q;this.q=[];for(const c of q)this.pc.addIceCandidate(c).catch(()=>{})}
+  send(m){if(this.open&&this.dc&&this.dc.readyState==='open')this.dc.send(JSON.stringify(m))}
+  close(){if(this.closed)return;this.closed=true;this.open=false;clearTimeout(this.dt);try{this.dc&&this.dc.close()}catch(e){}try{this.pc.close()}catch(e){}this.emit('close')}}
+class NpLink extends NpEv{ // what the player's game holds: becomes the Supabase connection or the PeerJS one
+  constructor(){super();this.c=null;this.gone=false}
+  get open(){return !!(this.c&&this.c.open)}
+  send(m){if(this.c)this.c.send(m)}
+  close(){this.gone=true;if(this.c)this.c.close()}
+  bind(c,isOpen){this.c=c;c.on('data',m=>this.emit('data',m));c.on('close',()=>{if(this.c===c)this.emit('close')});c.on('error',e=>this.emit('error',e));
+    if(isOpen)this.emit('open');else c.on('open',()=>this.emit('open'))}}
+class NetPeer extends NpEv{
+  constructor(id){super();this.host=!!id;this.id=id||('c'+Math.random().toString(36).slice(2,12));this.destroyed=false;this.disconnected=false;
+    this.conns={};this.unav=false;this.sbOk=false;this.pjOpen=false;this.pjErr=null;this.pjWait=[];this.pjUse=0;this.sigs=[];
+    let pj=null;try{pj=typeof Peer!=='undefined'?(id?new Peer(id,{config:NP_ICE}):new Peer({config:NP_ICE})):null}catch(e){pj=null}
+    this.pj=pj;if(!pj)this.pjErr={type:'browser-incompatible'};
+    if(pj){pj.on('open',()=>{this.pjOpen=true;npLog('peerjs open');const w=this.pjWait;this.pjWait=[];w.forEach(f=>f(null))});
+      pj.on('disconnected',()=>{if(this.host&&!this.destroyed){this.disconnected=true;this.emit('disconnected')}});
+      pj.on('error',e=>this.pjError(e));
+      if(id)pj.on('connection',c=>{if(!this.destroyed)this.emit('connection',c)})}
+    if(id)this.hostSig();else setTimeout(()=>{if(!this.destroyed)this.emit('open')},0)}
+  pjError(e){const t=e&&e.type;npLog('peerjs error '+t);if(this.destroyed)return;
+    if(this.host){if(t==='unavailable-id'){this.unavail();return}if(this.sbOk){console.warn('[net] peerjs (Supabase still works):',t);return}this.emit('error',e);return}
+    if(!this.pjOpen){this.pjErr=e;const w=this.pjWait;this.pjWait=[];w.forEach(f=>f(e))}
+    if(this.pjUse>0)this.emit('error',e)}
+  unavail(){if(this.unav||this.destroyed)return;this.unav=true;this.emit('error',{type:'unavailable-id'})}
+  hostSig(){const s=new NpSig(this.id,'host',true);this.sigs.push(s);let first=true;
+    s.on('state',st=>{if(!first)return;first=false;
+      if(st&&st.host){npLog('host taken (supabase)');this.unavail();return}
+      s.track({h:1,v:105});this.sbOk=true;npLog('host ready (supabase)');if(!this.pjOpen)this.emit('open')});
+    s.on('down',()=>{first=!s.meta}); // after a reconnect the host tracks itself again (NpSig re-sends meta on join)
+    s.on('msg',p=>{if(this.destroyed||!p||p.to!=='host'||!p.from)return;let c=this.conns[p.from];
+      if(p.t==='offer'){if(c)c.close();c=this.conns[p.from]=new NpConn(s,'host',p.from,false);const cc=c;
+        cc.on('close',()=>{if(this.conns[p.from]===cc)delete this.conns[p.from]});npLog('offer from '+p.from);this.emit('connection',cc)}
+      if(c)c.signal(p)})}
+  connect(hostId){const link=new NpLink();if(this.destroyed)return link;let done=false;
+    const usePj=why=>{if(done||link.gone)return;done=true;npLog('fallback peerjs ('+why+')');this.pjUse++;
+      const go=err=>{if(link.gone)return;if(err||!this.pj){this.emit('error',err||this.pjErr||{type:'network'});return}
+        link.bind(this.pj.connect(hostId,{serialization:'json'}),false)};
+      if(this.pjOpen)go(null);else if(this.pjErr&&!this.pj.open)go(this.pjErr);else this.pjWait.push(go)};
+    let s=null;try{s=new NpSig(hostId,this.id,false);this.sigs.push(s)}catch(e){usePj('no supabase');return link}
+    const tm=setTimeout(()=>{s.close();usePj('supabase slow')},4000);
+    s.on('fail',()=>{clearTimeout(tm);s.close();usePj('supabase failed')});
+    s.on('down',()=>{if(!done){clearTimeout(tm);usePj('supabase closed')}});
+    s.on('state',st=>{if(done||s.c)return;clearTimeout(tm);
+      if(!st||!st.host){s.close();usePj('no supabase host');return}
+      const c=s.c=new NpConn(s,this.id,'host',true),ck='out'+(++NP_N);this.conns[ck]=c;c.on('close',()=>{if(this.conns[ck]===c)delete this.conns[ck]}); // destroy() closes it (the host then sees the player leave)
+      s.on('msg',p=>{if(p&&p.to===this.id&&p.from==='host')c.signal(p)});
+      const t2=setTimeout(()=>{if(!c.open&&!done){npLog('webrtc slow');c.close()}},9000);
+      c.on('open',()=>{clearTimeout(t2);if(done||link.gone){c.close();return}done=true;npLog('connected (supabase)');link.bind(c,true);setTimeout(()=>s.close(),3000)});
+      c.on('close',()=>{clearTimeout(t2);if(!c.open&&!done){s.close();usePj('webrtc failed')}})});
+    return link}
+  reconnect(){try{if(this.pj&&this.pj.disconnected&&!this.pj.destroyed){this.pj.reconnect();this.disconnected=false}}catch(e){}}
+  destroy(){if(this.destroyed)return;this.destroyed=true;try{this.pj&&this.pj.destroy()}catch(e){}
+    for(const s of this.sigs)s.close();for(const k in this.conns)try{this.conns[k].close()}catch(e){}this.conns={}}}
+window.NetPeer=NetPeer;window.NP_LOG=NP_LOG;
 function netHost(n){
   if(typeof Peer==='undefined'){setMsg('cmsg','Online library failed to load.');return}
   const tvBuilt=tvMode&&(swMode||!(ctfMode?ctfCheck():tvCheck())); // Swing Wire Ball: always the level the host picked in CREATE ROOM // no basketball level loaded by the player -> use the built-in Team Versus level
   netStop();if(tvBuilt&&!(ctfMode?ctfLoadBuiltin(-1):(swMode?swLoadBuiltin(TVS.lvl):tvLoadBuiltin(-1)))){setMsg('cmsg','Could not load the Team Versus level.');return}cap=n;
-  const RC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',code=dcCode()||[0,1,2,3].map(()=>RC[Math.floor(Math.random()*RC.length)]).join(''),peer=new Peer('blobswing-'+code); // v100: no 0/O, 1/I/L in room codes (easy to mistype on a phone)
+  const RC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',code=dcCode()||[0,1,2,3].map(()=>RC[Math.floor(Math.random()*RC.length)]).join(''),peer=new NetPeer('blobswing-'+code); // v100: no 0/O, 1/I/L in room codes (easy to mistype on a phone)
   peer.on('disconnected',()=>{if(net.peer===peer&&!peer.destroyed)setTimeout(()=>{try{if(net.peer===peer&&!peer.destroyed&&peer.disconnected)peer.reconnect()}catch(e){}},800)}); // v100: lost the room server for a moment -> register the room again (it was "Room not found" for everybody after that)
   if(tvMode){tvBegin();CTF.on=!!ctfMode;if(CTF.on)TV.max=1;SW.on=!!swMode&&!CTF.on;if(SW.on){TV.limit=0;if(![1,3,5].includes(TV.max))TV.max=3}}else if(vsMode)vsBegin();else hostLevel();net={role:'host',peer,conns:{},mySlot:0,f:0,code,cap:n,started:false,gameMode:tvGameMode()};N=6;reset();
   show('lobby');setMsg('lmsg','Share the code with your friends');lobbyUI();
@@ -3483,7 +3591,7 @@ function netJoin(){
   if(typeof Peer==='undefined'){setMsg('jmsg','Online library failed to load.');return}
   const code=$('jc').value.trim().toUpperCase().replace(/^BLOBSWING-/,'').replace(/[^A-Z0-9]/g,'');
   if(code.length<4){setMsg('jmsg','Enter the room code');return}
-  netStop();vsOn=vsMode;const peer=new Peer();
+  netStop();vsOn=vsMode;const peer=new NetPeer();
   // v100: the code as typed first, then the look-alike spellings (O/0, I/1/L) for rooms made by older versions; a few tries before "Room not found"
   const alts=[code];{const sw={O:'0','0':'O',I:'1','1':'I',L:'1'};for(let i=0;i<code.length;i++)if(sw[code[i]]){const v=code.slice(0,i)+sw[code[i]]+code.slice(i+1);if(!alts.includes(v))alts.push(v)}}
   let tryN=0;
