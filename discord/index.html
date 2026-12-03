@@ -372,6 +372,18 @@ div.mwallet{cursor:default}div.mwallet:hover{transform:none}
 /* ===== VERSUS badge (Play Against Friends): same pill look as the menu buttons, in the card's red ===== */
 .vsb{align-self:center;background:#ff4d6a;color:#fff;border-radius:16px;padding:8px 22px;font:900 16px/1 ui-rounded,"Nunito","Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:.1em;box-shadow:0 4px 0 #c2334d;animation:mIn .6s cubic-bezier(.2,1.35,.4,1) both}
 </style>
+<style>/* v108b */
+#exwin .xwpan{display:flex;flex-direction:column}
+#exwin .xwtitle,#exwin .xwsub,#exwin .xwband{flex:none}
+#exwin .xwbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#exwin .xwtitle{flex-wrap:wrap;justify-content:center;max-width:100%}
+@media (max-height:500px) and (orientation:landscape){#exwin .xwgrid{grid-template-columns:repeat(7,1fr)!important}}
+#levels .lvdot{animation:lvdot2 1.2s ease-in-out infinite!important;box-shadow:0 0 0 calc(3*var(--u)) rgba(255,59,59,.3)!important}
+@keyframes lvdot2{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+#levels .lvb.lock{filter:none!important;opacity:.6}
+#levels .lvb.lock .lvp{filter:none!important}
+#levels .lvb{content-visibility:auto;contain-intrinsic-size:auto 230px}
+</style>
 </head>
 <body>
 <!-- v79: INTRO VIDEO (Android app only): intro.mp4 sits next to index.html inside the APK. It plays on every launch, a tap skips it.
@@ -537,6 +549,7 @@ div.mwallet{cursor:default}div.mwallet:hover{transform:none}
 <div style="padding:16px 14px;text-align:left">
   <button id="bctl2" type="button" class="mpill gold" style="width:100%;margin-bottom:12px">Controls 🎮⌨</button>
   <button data-go="gloves" type="button" class="mpill gold" style="width:100%;margin-bottom:18px">Gloves 🧤</button>
+  <div id="langrow" style="margin-bottom:18px"><div style="font-weight:800;font-size:15px;margin-bottom:6px">🌐 Language</div><div class="langs notranslate"><button type="button" class="mpill langb" data-lang="en">English</button><button type="button" class="mpill langb" data-lang="ar">العربية</button><button type="button" class="mpill langb" data-lang="fr">Français</button></div></div>
   <div style="margin-bottom:18px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
       <span style="font-weight:800;font-size:15px">Music Volume (Menu)</span>
@@ -5760,6 +5773,359 @@ window.__tutorial={isDone,reset:()=>{memDone=false;try{window.localStorage.remov
 })();
 </script>
 
+<script id="i18n-js">
+/* v108: LANGUAGES – English / العربية / Français for every version (Android, itch, Discord).
+   How it works: the game keeps writing English; this layer translates every visible text (DOM text, titles,
+   canvas text, alerts) on the fly from the dictionary below, so no game code had to change.
+   - first start: the phone / browser language is used (ar / fr, otherwise English); the Settings picker saves the choice
+   - Arabic: right-to-left text, no letter-spacing (it breaks the Arabic letters)
+   - the main menu cards have their words painted in the pictures: a label with the same colour covers them */
+(function(){
+'use strict';
+const K='cf.lang';
+const D={ar:new Map(),fr:new Map()};
+/* [English, العربية, Français] – exact text (leading / trailing spaces do not matter) */
+const W=[
+['TAP TO SKIP','اضغط للتخطي','TOUCHE POUR PASSER'],
+['☰ Menu','☰ القائمة','☰ Menu'],
+['Music','الموسيقى','Musique'],['Sound','الصوت','Son'],['Mute All','كتم الكل','Tout couper'],['Unmute','تشغيل الصوت','Réactiver le son'],
+['Graphics','الرسومات','Graphismes'],['Low','منخفضة','Basse'],['Medium','متوسطة','Moyenne'],['High','عالية','Haute'],['Time','الوقت','Temps'],
+['Controls','التحكم','Commandes'],
+['Mouse aims · L-click/A left hand · R-click/E right hand · Space pull · Shift/F power','الفأرة للتصويب · نقرة يسار/A اليد اليسرى · نقرة يمين/E اليد اليمنى · مسافة للسحب · Shift/F للقوة','La souris vise · clic G/A main gauche · clic D/E main droite · Espace tirer · Shift/F puissance'],
+['Power: swing + charge, let go = big jump · free + hold = push · swinging while holding a player, release grab + power together = throw','القوة: تأرجح + شحن، اترك = قفزة كبيرة · حرّ + ضغط مطوّل = دفع · وأنت تتأرجح ممسكاً بلاعب، اترك القبضة + القوة معاً = رمي','Puissance : balance + charge, lâche = grand saut · libre + maintien = poussée · en te balançant avec un joueur, lâche la prise + puissance ensemble = lancer'],
+['Gamepad: stick (same swing as Z/Q/S/D) · L1/R1 · A · L2/R2','يد التحكم: العصا (نفس تأرجح Z/Q/S/D) · L1/R1 · A · L2/R2','Manette : stick (même balance que Z/Q/S/D) · L1/R1 · A · L2/R2'],
+['Resume','متابعة','Reprendre'],['Leave game','مغادرة اللعبة','Quitter la partie'],
+['Guest','ضيف','Invité'],['Coming soon!','قريباً!','Bientôt !'],
+['Settings ⚙','الإعدادات ⚙','Paramètres ⚙'],['Tutorial 🎓','التدريب 🎓','Tutoriel 🎓'],['Controls 🎮','التحكم 🎮','Commandes 🎮'],
+['Back to campaign','العودة إلى الحملة','Retour à la campagne'],['Gloves…','القفازات…','Gants…'],['Shop','المتجر','Boutique'],
+['VERSUS','مواجهة','DUEL'],['Back','رجوع','Retour'],['Your character','شخصيتك','Ton personnage'],['Level','المستوى','Niveau'],
+['Number of players','عدد اللاعبين','Nombre de joueurs'],['Max score','أقصى نتيجة','Score max'],['Match timer (minutes)','مدة المباراة (دقائق)','Durée du match (minutes)'],
+['Mode (2 = 1 VS 1 · 4 = 2 VS 2)','الوضع (2 = 1 ضد 1 · 4 = 2 ضد 2)','Mode (2 = 1 VS 1 · 4 = 2 VS 2)'],
+['Winning score (first team to…)','نتيجة الفوز (أول فريق يصل إلى…)','Score gagnant (première équipe à…)'],
+['Create room','إنشاء غرفة','Créer un salon'],['Create','إنشاء','Créer'],['Type or paste the room code','اكتب أو الصق رمز الغرفة','Tape ou colle le code du salon'],
+['Join a game','الانضمام إلى لعبة','Rejoindre une partie'],['Join','انضمام','Rejoindre'],['Room code','رمز الغرفة','Code du salon'],['Copy code','نسخ الرمز','Copier le code'],
+['Players','اللاعبون','Joueurs'],['The game starts automatically when the room is full.','تبدأ اللعبة تلقائياً عندما تمتلئ الغرفة.','La partie démarre automatiquement quand le salon est plein.'],
+['Waiting room','غرفة الانتظار','Salle d’attente'],['Leave room','مغادرة الغرفة','Quitter le salon'],
+['Your gloves','قفازاتك','Tes gants'],['Use the slider to change the size of your gloves.','استخدم المنزلق لتغيير حجم قفازاتك.','Utilise le curseur pour changer la taille de tes gants.'],['Size','الحجم','Taille'],
+['preview: left open · left grip · right open · right grip','معاينة: يسرى مفتوحة · يسرى قابضة · يمنى مفتوحة · يمنى قابضة','aperçu : gauche ouverte · gauche fermée · droite ouverte · droite fermée'],
+['LEVELS','المستويات','NIVEAUX'],['SHOP','المتجر','BOUTIQUE'],['Wardrobe','خزانة الملابس','Garde-robe'],['Follow us','تابعنا','Suis-nous'],['Created by','من صنع','Créé par'],
+['Welcome!','مرحباً!','Bienvenue !'],
+['Sign in to keep your progress, coins and outfits on your account – or just jump in as a guest.','سجّل الدخول لتحفظ تقدّمك وعملاتك وملابسك في حسابك – أو العب مباشرة كضيف.','Connecte-toi pour garder ta progression, tes pièces et tes tenues sur ton compte – ou joue directement en invité.'],
+['Sign in','تسجيل الدخول','Se connecter'],['Play as Guest','العب كضيف','Jouer en invité'],['Account','الحساب','Compte'],['Switch account','تبديل الحساب','Changer de compte'],['Sign out','تسجيل الخروج','Se déconnecter'],
+['Are you sure?','هل أنت متأكد؟','Tu es sûr ?'],['No','لا','Non'],['Yes','نعم','Oui'],
+['Settings','الإعدادات','Paramètres'],['Controls 🎮⌨','التحكم 🎮⌨','Commandes 🎮⌨'],['Gloves 🧤','القفازات 🧤','Gants 🧤'],['🌐 Language','🌐 اللغة','🌐 Langue'],
+['Music Volume (Menu)','مستوى الموسيقى (القائمة)','Volume de la musique (menu)'],['Sound Effects (SFX)','المؤثرات الصوتية','Effets sonores'],
+['HOW TO PLAY','طريقة اللعب','COMMENT JOUER'],['SWING WIRE','سلك التأرجح','CÂBLE DE BALANCE'],
+['Hold grab on the wire, push the stick: you swing 360° around your glove. Flat or diagonal wires. Let go = gravity.','أمسك السلك مطوّلاً وادفع العصا: تدور 360° حول قفازك. أسلاك أفقية أو مائلة. اترك = الجاذبية.','Garde la prise sur le câble et pousse le stick : tu tournes à 360° autour de ton gant. Câbles plats ou en diagonale. Lâche = gravité.'],
+['PASS THE BALL','مرّر الكرة','PASSE LA BALLE'],
+['Grab the ball with a free hand. The stick sets the direction of the pass. A teammate catches it by grabbing.','أمسك الكرة بيد حرّة. العصا تحدد اتجاه التمريرة. يلتقطها زميلك بالإمساك بها.','Attrape la balle avec une main libre. Le stick donne la direction de la passe. Un coéquipier la rattrape en l’agrippant.'],
+['POWER PUSH','دفعة قوية','POUSSÉE PUISSANTE'],['too weak','ضعيفة جداً','trop faible'],['TOO WEAK','ضعيفة جداً','TROP FAIBLE'],
+['Hold POWER (Shift / F · pad trigger) to charge, release to launch. Far teammate = charge longer, or it drops.','اضغط مطوّلاً على القوة (Shift / F · زناد اليد) للشحن، واترك للإطلاق. زميل بعيد = اشحن أكثر، وإلا ستسقط.','Maintiens PUISSANCE (Shift / F · gâchette) pour charger, relâche pour lancer. Coéquipier loin = charge plus longtemps, sinon elle tombe.'],
+['solid platforms','منصات صلبة','plateformes solides'],['PLATFORMS','المنصات','PLATEFORMES'],
+['Platforms block and bounce the ball. Aim around them — the dots show your path.','المنصات تصدّ الكرة وترتدّ عنها. صوّب حولها — النقاط تُظهر مسارك.','Les plateformes bloquent et renvoient la balle. Vise autour — les points montrent ta trajectoire.'],
+['DISQUALIFIED – you are out of this match (4 personal fouls)','مطرود – أنت خارج هذه المباراة (4 أخطاء شخصية)','DISQUALIFIÉ – tu es éliminé de ce match (4 fautes personnelles)'],
+['Rematch','إعادة المباراة','Revanche'],['Back to menu','العودة إلى القائمة','Retour au menu'],['Next level','المستوى التالي','Niveau suivant'],['Levels','المستويات','Niveaux'],
+['Next level ▶','المستوى التالي ▶','Niveau suivant ▶'],['Play again ⟲','العب مجدداً ⟲','Rejouer ⟲'],['Waiting for host…','في انتظار المضيف…','En attente de l’hôte…'],
+['🎬 Unlock levels','🎬 افتح المستويات','🎬 Débloquer des niveaux'],['Skip ›','تخطٍّ ›','Passer ›'],['PUSH / JUMP','دفع / قفز','POUSSER / SAUTER'],['PUSH','دفع','POUSSER'],
+['Simulated ad','إعلان تجريبي','Pub simulée'],['Close ad','إغلاق الإعلان','Fermer la pub'],['Close ad (no reward yet)','إغلاق الإعلان (بلا مكافأة بعد)','Fermer la pub (pas encore de récompense)'],
+['DAILY GIFT','الهدية اليومية','CADEAU DU JOUR'],['Come back every day for free coins!','عد كل يوم لتحصل على عملات مجانية!','Reviens chaque jour pour des pièces gratuites !'],['Claim +3','احصل على +3','Récupérer +3'],['Later','لاحقاً','Plus tard'],
+['CONTROLS SETTINGS','إعدادات التحكم','RÉGLAGES DES COMMANDES'],['Controls Settings','إعدادات التحكم','Réglages des commandes'],
+['🖱️ Mouse + Keyboard','🖱️ فأرة + لوحة مفاتيح','🖱️ Souris + clavier'],['🎮 Controller','🎮 يد التحكم','🎮 Manette'],['🖱️ Mouse','🖱️ الفأرة','🖱️ Souris'],
+['Aim your hands','وجّه يديك','Vise avec tes mains'],['Move the mouse around your frog','حرّك الفأرة حول ضفدعك','Bouge la souris autour de ta grenouille'],['Move','تحريك','Bouger'],
+['Left hand','اليد اليسرى','Main gauche'],['Right hand','اليد اليمنى','Main droite'],
+['Hold to grab · release to let go','اضغط مطوّلاً للإمساك · اترك للإفلات','Maintiens pour agripper · relâche pour lâcher'],['hold to grab · release to let go','اضغط مطوّلاً للإمساك · اترك للإفلات','maintiens pour agripper · relâche pour lâcher'],
+['Left click','نقرة يسار','Clic gauche'],['Right click','نقرة يمين','Clic droit'],['⌨ Keyboard','⌨ لوحة المفاتيح','⌨ Clavier'],
+['– click a key to change it','– انقر على زر لتغييره','– clique sur une touche pour la changer'],['↺ Default (AZERTY)','↺ الافتراضي (AZERTY)','↺ Par défaut (AZERTY)'],['QWERTY preset (W A S D)','إعداد QWERTY (W A S D)','Préréglage QWERTY (W A S D)'],
+['💡 Mouse and keyboard work together: aim with the mouse','💡 الفأرة ولوحة المفاتيح تعملان معاً: صوّب بالفأرة','💡 Souris et clavier marchent ensemble : vise avec la souris'],
+['or','أو','ou'],['the direction keys, grab with the clicks','أزرار الاتجاه، وأمسك بالنقرات','les touches de direction, agrippe avec les clics'],['the hand keys.','أزرار اليدين.','les touches des mains.'],
+['Grab a platform, push a direction to','أمسك منصة، وادفع في اتجاه لكي','Agrippe une plateforme, pousse une direction pour'],['swing','تتأرجح','te balancer'],[', hold','، واضغط مطوّلاً على',', maintiens'],
+['Power','القوة','Puissance'],['to charge, then let go =','للشحن، ثم اترك =','pour charger, puis lâche ='],['POWER JUMP','قفزة قوية','SUPER SAUT'],
+['Aim your hands / swing','وجّه يديك / تأرجح','Vise / balance-toi'],['Push in a direction · while hanging, push with the swing','ادفع في اتجاه · وأنت معلّق، ادفع مع التأرجح','Pousse dans une direction · suspendu, pousse avec la balance'],
+['Left or right stick','العصا اليسرى أو اليمنى','Stick gauche ou droit'],
+['Hold to charge · let go of the grip = POWER JUMP · not hanging = shove','اضغط مطوّلاً للشحن · اترك القبضة = قفزة قوية · غير معلّق = دفعة','Maintiens pour charger · lâche la prise = SUPER SAUT · pas suspendu = poussée'],
+['Hold to charge · let go of the grip = POWER JUMP','اضغط مطوّلاً للشحن · اترك القبضة = قفزة قوية','Maintiens pour charger · lâche la prise = SUPER SAUT'],
+['Pull yourself toward your grip','اسحب نفسك نحو قبضتك','Tire-toi vers ta prise'],['Pause','إيقاف مؤقت','Pause'],
+['🎮 Plug in the controller and press any button – the game switches to it automatically. Move the mouse to switch back.','🎮 وصّل يد التحكم واضغط أي زر – تنتقل اللعبة إليها تلقائياً. حرّك الفأرة للرجوع.','🎮 Branche la manette et appuie sur un bouton – le jeu passe dessus automatiquement. Bouge la souris pour revenir.'],
+['Done ✓','تم ✓','OK ✓'],['ACCOUNT BANNED','الحساب محظور','COMPTE BANNI'],['You can sign out and keep playing as a guest.','يمكنك تسجيل الخروج ومواصلة اللعب كضيف.','Tu peux te déconnecter et continuer en invité.'],
+['Aim up','تصويب للأعلى','Viser en haut'],['also: lift yourself while hanging','أيضاً: ارفع نفسك وأنت معلّق','aussi : te soulever quand tu es suspendu'],['Aim down','تصويب للأسفل','Viser en bas'],
+['Aim left / swing left','تصويب لليسار / تأرجح لليسار','Viser à gauche / balance à gauche'],['Aim right / swing right','تصويب لليمين / تأرجح لليمين','Viser à droite / balance à droite'],
+['Power (second key)','القوة (زر ثانٍ)','Puissance (2e touche)'],['Pull toward your grip','اسحب نحو قبضتك','Tirer vers ta prise'],['Restart the level','إعادة المستوى','Recommencer le niveau'],
+['That key cannot be used – try another one.','لا يمكن استخدام هذا الزر – جرّب زراً آخر.','Cette touche ne peut pas être utilisée – essaie une autre.'],
+['Space','مسافة','Espace'],['CODE','الرمز','CODE'],
+['Keyboard stick: Z up · Q left · D right · S down. The gripping hand is the pivot: gravity and momentum swing you, the head and shoulders turn as one body. One hand on a platform + stick = torque around that hand (swing, spin, go over the bar; momentum stays when you let go). The stick is only a small push (it can never beat gravity) · Space = weak reel-in · arms keep one fixed length, a slack arm hangs in a curve',
+ 'عصا لوحة المفاتيح: Z أعلى · Q يسار · D يمين · S أسفل. اليد الممسكة هي المحور: الجاذبية والزخم يؤرجحانك، والرأس والكتفان يدوران كجسم واحد. يد على منصة + العصا = دوران حول تلك اليد (تأرجح، دوران، تجاوز العارضة؛ يبقى الزخم عند الترك). العصا مجرد دفعة صغيرة (لا تتغلب على الجاذبية) · مسافة = سحب ضعيف · الذراعان بطول ثابت، والذراع المرتخية تتدلّى بانحناء',
+ 'Stick clavier : Z haut · Q gauche · D droite · S bas. La main qui agrippe est le pivot : la gravité et l’élan te balancent, la tête et les épaules tournent d’un bloc. Une main sur une plateforme + stick = rotation autour de cette main (balance, tour, passer par-dessus la barre ; l’élan reste quand tu lâches). Le stick n’est qu’une petite poussée (il ne bat jamais la gravité) · Espace = petite traction · les bras gardent une longueur fixe, un bras relâché pend en courbe'],
+/* rooms / online */
+['Could not save (browser storage is full)','تعذّر الحفظ (ذاكرة المتصفح ممتلئة)','Sauvegarde impossible (stockage plein)'],
+['No timer','بلا وقت','Sans chrono'],['No room code yet','لا يوجد رمز غرفة بعد','Pas encore de code'],['Copied!','تم النسخ!','Copié !'],
+['Room full – starting…','الغرفة ممتلئة – نبدأ…','Salon plein – c’est parti…'],['A player left – waiting…','غادر لاعب – ننتظر…','Un joueur est parti – attente…'],
+['Online library failed to load.','تعذّر تحميل مكتبة اللعب عبر الإنترنت.','La bibliothèque en ligne n’a pas pu se charger.'],
+['Could not load the Team Versus level.','تعذّر تحميل مستوى مواجهة الفرق.','Impossible de charger le niveau Équipes.'],
+['Share the code with your friends','شارك الرمز مع أصدقائك','Partage le code avec tes amis'],['Enter the room code','أدخل رمز الغرفة','Entre le code du salon'],['Connecting…','جارٍ الاتصال…','Connexion…'],
+['Room not found – check the code (the room must still be open on the other device)','لم يتم العثور على الغرفة – تحقّق من الرمز (يجب أن تبقى الغرفة مفتوحة على الجهاز الآخر)','Salon introuvable – vérifie le code (le salon doit rester ouvert sur l’autre appareil)'],
+['Room not found','لم يتم العثور على الغرفة','Salon introuvable'],
+['Looking for the room…','جارٍ البحث عن الغرفة…','Recherche du salon…'],
+['That room is not a Team Versus room','هذه الغرفة ليست غرفة مواجهة فرق','Ce salon n’est pas un salon Équipes'],
+['That is a Team Versus room – join it from Team Versus','هذه غرفة مواجهة فرق – انضم إليها من مواجهة الفرق','C’est un salon Équipes – rejoins-le depuis Équipes'],
+['Get the Flag','التقط العلم','Attrape le drapeau'],['Get the flag','التقط العلم','Attrape le drapeau'],['Swing Wire Ball','كرة السلك','Balle sur câble'],['Basketball','كرة السلة','Basket'],['Team Versus','مواجهة الفرق','Équipes'],
+['Waiting for the room to fill…','في انتظار امتلاء الغرفة…','En attente que le salon se remplisse…'],['Room is full or already started','الغرفة ممتلئة أو بدأت بالفعل','Salon plein ou déjà commencé'],
+['Disconnected from host','انقطع الاتصال بالمضيف','Déconnecté de l’hôte'],['You were disqualified – 4 personal fouls','تم طردك – 4 أخطاء شخصية','Tu es disqualifié – 4 fautes personnelles'],
+['Get ready!','استعد!','Prépare-toi !'],['Get ready','استعد','Prépare-toi'],
+/* shop / wardrobe */
+['Beanie','قبعة صوفية','Bonnet'],['Red cap','قبعة حمراء','Casquette rouge'],['Acorn','بلّوطة','Gland'],['Beret','بيريه','Béret'],['Sun hat','قبعة شمس','Chapeau de soleil'],
+['Pom beanie','قبعة بكرة صوف','Bonnet à pompon'],['Blue cap','قبعة زرقاء','Casquette bleue'],['Pigtail cap','قبعة بضفائر','Casquette à couettes'],['Round glasses','نظارة دائرية','Lunettes rondes'],
+['Eye patch','رقعة عين','Cache-œil'],['Aviators','نظارة طيّار','Aviateur'],['Round shades','نظارة شمسية دائرية','Lunettes de soleil rondes'],['Square shades','نظارة شمسية مربعة','Lunettes de soleil carrées'],
+['Heart shades','نظارة القلوب','Lunettes cœur'],['Samurai','ساموراي','Samouraï'],['Ninja','نينجا','Ninja'],['Cyber','سايبر','Cyber'],['King','الملك','Roi'],['Football','كرة القدم','Football'],['Gentleman','الرجل الأنيق','Gentleman'],
+['No cup','بلا قبعة','Sans chapeau'],['No eyewear','بلا نظارة','Sans lunettes'],['No full outfit','بلا زيّ كامل','Sans tenue complète'],
+['Deliver the coin to the goal in a coin level to earn 1 coin.','أوصل العملة إلى الهدف في مستوى العملة لتربح عملة واحدة.','Amène la pièce jusqu’à l’arrivée dans un niveau à pièce pour gagner 1 pièce.'],
+['Wearing ✓','ترتديه ✓','Porté ✓'],['Wear','ارتدِ','Porter'],['WEAR IT ✓','ارتدِه ✓','LE PORTER ✓'],
+/* account */
+['Saved on this device','محفوظ على هذا الجهاز','Sauvegardé sur cet appareil'],['Saving…','جارٍ الحفظ…','Sauvegarde…'],['Synced to your account','متزامن مع حسابك','Synchronisé avec ton compte'],
+['Sync failed – saved on this device','فشلت المزامنة – محفوظ على هذا الجهاز','Échec de la synchro – sauvegardé sur cet appareil'],
+['Opening Google…','جارٍ فتح Google…','Ouverture de Google…'],['Sign in with Google','تسجيل الدخول عبر Google','Se connecter avec Google'],
+['Google sign-in is not available right now. You can still play as a guest.','تسجيل الدخول عبر Google غير متاح الآن. يمكنك اللعب كضيف.','La connexion Google n’est pas disponible pour le moment. Tu peux jouer en invité.'],
+['Google sign-in needs the game to be hosted (https or localhost), not opened as a file.','تسجيل الدخول عبر Google يتطلب أن تكون اللعبة على موقع (https أو localhost)، لا مفتوحة كملف.','La connexion Google demande que le jeu soit hébergé (https ou localhost), pas ouvert comme fichier.'],
+['Loading Google sign-in…','جارٍ تحميل تسجيل الدخول عبر Google…','Chargement de la connexion Google…'],['Sign-in failed. Please try again.','فشل تسجيل الدخول. حاول مرة أخرى.','Échec de la connexion. Réessaie.'],
+['Bring your progress?','هل تنقل تقدّمك؟','Récupérer ta progression ?'],
+['This account already has saved progress. Add your guest progress, coins and outfits to it?','هذا الحساب لديه تقدّم محفوظ. هل تضيف إليه تقدّمك وعملاتك وملابسك كضيف؟','Ce compte a déjà une progression. Y ajouter ta progression, tes pièces et tes tenues d’invité ?'],
+['This account is new. Copy your guest progress, coins and outfits into it?','هذا حساب جديد. هل تنسخ إليه تقدّمك وعملاتك وملابسك كضيف؟','Ce compte est nouveau. Y copier ta progression, tes pièces et tes tenues d’invité ?'],
+['Progress is saved on this device only. Sign in to keep it on your account.','التقدّم محفوظ على هذا الجهاز فقط. سجّل الدخول لتحفظه في حسابك.','La progression est sauvegardée sur cet appareil seulement. Connecte-toi pour la garder sur ton compte.'],
+['Sign in with Google again to turn on cloud save for this account (Web + Android).','سجّل الدخول عبر Google مرة أخرى لتفعيل الحفظ السحابي لهذا الحساب (الويب + أندرويد).','Reconnecte-toi avec Google pour activer la sauvegarde en ligne de ce compte (Web + Android).'],
+['Sign out?','تسجيل الخروج؟','Se déconnecter ?'],
+['Your progress stays saved on this account. You will continue as a guest.','يبقى تقدّمك محفوظاً في هذا الحساب. ستواصل كضيف.','Ta progression reste sauvegardée sur ce compte. Tu continueras en invité.'],
+['This account is banned.','هذا الحساب محظور.','Ce compte est banni.'],['Could not get the coins – try again later.','تعذّر الحصول على العملات – حاول لاحقاً.','Impossible d’obtenir les pièces – réessaie plus tard.'],
+['This account can no longer play online.','لم يعد بإمكان هذا الحساب اللعب عبر الإنترنت.','Ce compte ne peut plus jouer en ligne.'],['Signing out…','جارٍ تسجيل الخروج…','Déconnexion…'],
+/* levels */
+['New','جديد','Nouveau'],['🔒 Locked','🔒 مقفل','🔒 Verrouillé'],['🎬 5 ads','🎬 5 إعلانات','🎬 5 pubs'],['Not played yet','لم تُلعب بعد','Pas encore joué'],['★ EXTRA LEVELS ★','★ مستويات إضافية ★','★ NIVEAUX BONUS ★'],
+['Claim them!','احصل عليها!','Récupère-les !'],['🎬 Claim them!','🎬 احصل عليها!','🎬 Récupère-les !'],['👑 No record yet','👑 لا يوجد رقم قياسي بعد','👑 Pas encore de record'],['Sponsored','إعلان مموّل','Sponsorisé'],
+['Custom levels are loaded – go back to the campaign to use the level menu.','مستويات مخصّصة محمّلة – عد إلى الحملة لاستخدام قائمة المستويات.','Des niveaux perso sont chargés – reviens à la campagne pour utiliser le menu des niveaux.'],
+['All 5 ads watched – claim your levels!','شاهدت 5 إعلانات – احصل على مستوياتك!','5 pubs regardées – récupère tes niveaux !'],
+['The ad could not be shown. Please try again in a moment.','تعذّر عرض الإعلان. حاول مرة أخرى بعد قليل.','La pub n’a pas pu s’afficher. Réessaie dans un moment.'],
+['Ad was closed before completion. Watch the full ad to count it for the new levels!','أُغلق الإعلان قبل نهايته. شاهد الإعلان كاملاً ليُحتسب للمستويات الجديدة!','La pub a été fermée avant la fin. Regarde-la en entier pour qu’elle compte pour les nouveaux niveaux !'],
+['The ad is still loading. Please try again in a moment.','الإعلان ما زال يُحمَّل. حاول مرة أخرى بعد قليل.','La pub est encore en chargement. Réessaie dans un moment.'],
+['Unlocked! Play them in Single Play and Play with Friends – your times go on the leaderboard.','تم الفتح! العبها في اللعب الفردي واللعب مع الأصدقاء – أوقاتك تدخل لوحة الصدارة.','Débloqués ! Joue-les en Solo et avec tes amis – tes temps vont au classement.'],
+['You opened the game 7 days in a row – the Gentleman outfit is yours! (It can never be bought with coins.)','فتحت اللعبة 7 أيام متتالية – زيّ الرجل الأنيق أصبح لك! (لا يمكن شراؤه بالعملات أبداً.)','Tu as ouvert le jeu 7 jours de suite – la tenue Gentleman est à toi ! (Elle ne s’achète jamais avec des pièces.)'],
+['A new version of Crazy Frogs is ready, with fixes and new stuff. Update now – it only takes a moment!','نسخة جديدة من Crazy Frogs جاهزة، مع إصلاحات وأشياء جديدة. حدّث الآن – يستغرق لحظة فقط!','Une nouvelle version de Crazy Frogs est prête, avec des corrections et des nouveautés. Mets à jour – ça ne prend qu’un instant !'],
+['Updates come from Google Play','التحديثات تأتي من Google Play','Les mises à jour viennent de Google Play'],
+['Continue to menu','المتابعة إلى القائمة','Continuer vers le menu'],['Close','إغلاق','Fermer'],['PLAY NOW ▶','العب الآن ▶','JOUER ▶'],['UPDATE NOW ⬇','حدّث الآن ⬇','METTRE À JOUR ⬇'],
+['NEW LEVEL!','مستوى جديد!','NOUVEAU NIVEAU !'],['7-DAY GIFT!','هدية 7 أيام!','CADEAU 7 JOURS !'],['NEW UPDATE!','تحديث جديد!','MISE À JOUR !'],['NEW OUTFIT!','زيّ جديد!','NOUVELLE TENUE !'],['NEWS','أخبار','INFOS'],
+['WATCH','شاهد','REGARDER'],['UNLOCKED','مفتوح','DÉBLOQUÉ'],['CLAIM!','احصل!','RÉCUPÉRER !'],['REQUIRED','مطلوب','REQUIS'],
+/* notifications */
+['Your 3 free coins are waiting! Come and claim your daily gift 🐸','3 عملات مجانية في انتظارك! تعال واحصل على هديتك اليومية 🐸','Tes 3 pièces gratuites t’attendent ! Viens récupérer ton cadeau du jour 🐸'],
+['Daily gift ready: +3 coins for you! 🪙','الهدية اليومية جاهزة: +3 عملات لك! 🪙','Cadeau du jour prêt : +3 pièces pour toi ! 🪙'],
+['The frogs miss you! Your free coins are still waiting 🐸','الضفادع اشتاقت إليك! عملاتك المجانية ما زالت في انتظارك 🐸','Les grenouilles s’ennuient de toi ! Tes pièces gratuites t’attendent encore 🐸'],
+/* in-game canvas */
+['GO!','انطلق!','GO !'],['VICTORY!','فوز!','VICTOIRE !'],['VICTORY','فوز','VICTOIRE'],['ALL PLAYERS MADE IT!','نجح كل اللاعبين!','TOUS LES JOUEURS ONT RÉUSSI !'],['LEVEL COMPLETE','اكتمل المستوى','NIVEAU TERMINÉ'],
+['NEW BEST!','رقم قياسي جديد!','NOUVEAU RECORD !'],['S C O R E','النتيجة','S C O R E'],['SCORE','النتيجة','SCORE'],['TEAM VERSUS','مواجهة الفرق','ÉQUIPES'],['GET THE FLAG','التقط العلم','ATTRAPE LE DRAPEAU'],['SWING WIRE BALL','كرة السلك','BALLE SUR CÂBLE'],['BASKETBALL','كرة السلة','BASKET'],
+['TOURNAMENT TIE!','تعادل في البطولة!','ÉGALITÉ AU TOURNOI !'],['TOURNAMENT WINNER!','بطل البطولة!','VAINQUEUR DU TOURNOI !'],['DISQUALIFIED!','مطرود!','DISQUALIFIÉ !'],['FOUL!','خطأ!','FAUTE !'],
+['PERSONAL FOUL','خطأ شخصي','FAUTE PERSONNELLE'],['DEFEAT','خسارة','DÉFAITE'],['ON TARGET','على الهدف','CADRÉ'],['BLOCKED','مصدودة','BLOQUÉ'],['JUMP!','اقفز!','SAUTE !'],['GRAB!','أمسك!','AGRIPPE !'],
+['ROLL ⟳','تدحرج ⟳','ROULE ⟳'],['AIM ↗ WALL','صوّب ↗ الجدار','VISE ↗ LE MUR'],['KEEP AIMING ↗','واصل التصويب ↗','CONTINUE DE VISER ↗'],['MOVE','تحرّك','BOUGE'],
+['TAP','انقر','TOUCHE'],['HOLD','اضغط مطوّلاً','MAINTIENS'],['LET GO','اترك','LÂCHE'],['STICK','العصا','STICK'],
+/* tutorial */
+['Tutorial','التدريب','Tutoriel'],['Move your hands!','حرّك يديك!','Bouge tes mains !'],['Grab the floor!','أمسك الأرض!','Agrippe le sol !'],['Roll over your hand!','تدحرج فوق يدك!','Roule par-dessus ta main !'],
+['Grab with the other hand!','أمسك باليد الأخرى!','Agrippe avec l’autre main !'],['Roll to the flag!','تدحرج حتى العلم!','Roule jusqu’au drapeau !'],['Grab the bar!','أمسك العارضة!','Agrippe la barre !'],['Swing!','تأرجح!','Balance-toi !'],
+['Let go… catch the next bar!','اترك… والتقط العارضة التالية!','Lâche… attrape la barre suivante !'],['Aim at the wall!','صوّب نحو الجدار!','Vise le mur !'],['Hold PUSH to charge!','اضغط مطوّلاً على دفع للشحن!','Maintiens POUSSER pour charger !'],
+['Let go = JUMP! Grab the wall!','اترك = قفزة! أمسك الجدار!','Lâche = SAUT ! Agrippe le mur !'],['You’re ready!','أنت جاهز!','Tu es prêt !'],['You\'re ready!','أنت جاهز!','Tu es prêt !'],
+['Stage 1/3 · Move on the floor','المرحلة 1/3 · التحرّك على الأرض','Étape 1/3 · Bouger au sol'],['Stage 2/3 · Swing','المرحلة 2/3 · التأرجح','Étape 2/3 · Se balancer'],['Stage 3/3 · Jump to the wall','المرحلة 3/3 · القفز إلى الجدار','Étape 3/3 · Sauter jusqu’au mur'],
+['Let go of the back hand, roll ⟳, grab ahead — again and again!','اترك اليد الخلفية، تدحرج ⟳، أمسك للأمام — مرة بعد مرة!','Lâche la main arrière, roule ⟳, agrippe devant — encore et encore !'],
+['Let go at the top of a forward swing, then click on the bar!','اترك في أعلى التأرجح للأمام، ثم انقر على العارضة!','Lâche en haut d’une balance vers l’avant, puis clique sur la barre !'],
+['Let go at the top of a forward swing, then grab the bar!','اترك في أعلى التأرجح للأمام، ثم أمسك العارضة!','Lâche en haut d’une balance vers l’avant, puis agrippe la barre !'],
+['Tap the back hand to let go, roll ⟳, grab ahead — again and again!','اضغط على اليد الخلفية لتتركها، تدحرج ⟳، أمسك للأمام — مرة بعد مرة!','Touche la main arrière pour lâcher, roule ⟳, agrippe devant — encore et encore !'],
+['Tap to let go at the top of a forward swing, then grab the bar!','اضغط لتترك في أعلى التأرجح للأمام، ثم أمسك العارضة!','Touche pour lâcher en haut d’une balance vers l’avant, puis agrippe la barre !'],
+['Nice!','رائع!','Bien !'],['Got it!','ممتاز!','Compris !'],['Great roll!','تدحرج رائع!','Belle roulade !'],['Flag reached!','وصلت إلى العلم!','Drapeau atteint !'],['Both hands!','باليدين!','Les deux mains !'],
+['Hang on!','تمسّك!','Tiens bon !'],['Woo-hoo!','ووهوو!','Youhou !'],['Amazing catch!','التقاط مذهل!','Super rattrapage !'],['Keep holding the floor!','واصل الإمساك بالأرض!','Continue d’agripper le sol !'],
+['Good aim!','تصويب جيد!','Bien visé !'],['Charge more before you let go!','اشحن أكثر قبل أن تترك!','Charge plus avant de lâcher !'],['Fully charged!','شحن كامل!','Chargé à fond !'],['You made it!','نجحت!','Tu as réussi !'],
+['Move your hands','حرّك يديك','Bouge tes mains'],['Keep holding ✊','واصل الإمساك ✊','Continue d’agripper ✊'],['Keep holding','واصل الإمساك','Continue d’agripper'],['Roll over ⟳','تدحرج فوقها ⟳','Roule par-dessus ⟳'],
+['(back hand)','(اليد الخلفية)','(main arrière)'],['ahead','للأمام','devant'],['NOW!','الآن!','MAINTENANT !'],['Swing… wait for it','تأرجح… انتظر اللحظة','Balance-toi… attends le bon moment'],
+['Grab the floor first!','أمسك الأرض أولاً!','Agrippe d’abord le sol !'],['Aim at the wall','صوّب نحو الجدار','Vise le mur'],['Aim at the wall first','صوّب نحو الجدار أولاً','Vise d’abord le mur'],['Charge!','اشحن!','Charge !'],
+['= JUMP!','= قفزة!','= SAUT !'],['on the wall!','على الجدار!','sur le mur !'],['Hold PUSH to charge','اضغط مطوّلاً على دفع للشحن','Maintiens POUSSER pour charger'],['Roll to the flag','تدحرج حتى العلم','Roule jusqu’au drapeau'],
+['No need to hold','لا داعي للضغط المطوّل','Pas besoin de maintenir'],['wait for it','انتظر اللحظة','attends le bon moment'],['= grab ✊','= إمساك ✊','= agripper ✊'],['= L glove','= القفاز L','= gant L'],['= R glove','= القفاز R','= gant R'],
+/* first levels: tips + ghost */
+['💡 Grab the floor, roll over your hand, grab ahead with the other – crawl to the flag ▶','💡 أمسك الأرض، تدحرج فوق يدك، أمسك للأمام باليد الأخرى – ازحف حتى العلم ▶','💡 Agrippe le sol, roule par-dessus ta main, agrippe devant avec l’autre – rampe jusqu’au drapeau ▶'],
+['💡 Crawl to the edge and drop down onto the green floor','💡 ازحف حتى الحافة وانزل إلى الأرض الخضراء','💡 Rampe jusqu’au bord et laisse-toi tomber sur le sol vert'],
+['💡 Swing at the edge, hold PUSH and let go = POWER JUMP over the gap','💡 تأرجح عند الحافة، اضغط مطوّلاً على دفع ثم اترك = قفزة قوية فوق الفجوة','💡 Balance-toi au bord, maintiens POUSSER et lâche = SUPER SAUT au-dessus du vide'],
+['💡 Grab the wall and climb it hand over hand, then get onto the green platform','💡 أمسك الجدار وتسلّقه يداً بعد يد، ثم اصعد إلى المنصة الخضراء','💡 Agrippe le mur et grimpe main après main, puis monte sur la plateforme verte'],
+['👻 Stuck? Watch the ghost frog and do what it does','👻 عالق؟ شاهد الضفدع الشبح وافعل مثله','👻 Bloqué ? Regarde la grenouille fantôme et fais comme elle'],
+['👻 Hide ghost','👻 إخفاء الشبح','👻 Cacher le fantôme'],['👻 Show ghost','👻 إظهار الشبح','👻 Montrer le fantôme'],
+];
+/* texts with <kbd>/<b> inside (tutorial hints): {0},{1} = what is inside each <kbd>/<b>, in order */
+const H=[
+['Move the <kbd>{0}</kbd> around your character','حرّك <kbd>{0}</kbd> حول شخصيتك','Bouge <kbd>{0}</kbd> autour de ton personnage'],
+['Point at the floor in front of you and hold <kbd>{0}</kbd>','وجّه نحو الأرض أمامك واضغط مطوّلاً على <kbd>{0}</kbd>','Vise le sol devant toi et maintiens <kbd>{0}</kbd>'],
+['Keep holding and circle the <kbd>{0}</kbd> up and over your hand ⟳','واصل الضغط وأدر <kbd>{0}</kbd> للأعلى وفوق يدك ⟳','Continue de maintenir et fais tourner <kbd>{0}</kbd> par-dessus ta main ⟳'],
+['Point further ahead and hold <kbd>{0}</kbd> too','وجّه أبعد للأمام واضغط مطوّلاً على <kbd>{0}</kbd> أيضاً','Vise plus loin devant et maintiens aussi <kbd>{0}</kbd>'],
+['Point up at the bar and hold a <kbd>{0}</kbd>','وجّه للأعلى نحو العارضة واضغط مطوّلاً على <kbd>{0}</kbd>','Vise la barre en haut et maintiens <kbd>{0}</kbd>'],
+['Move the <kbd>{0}</kbd> left ↔ right with the swing','حرّك <kbd>{0}</kbd> يساراً ↔ يميناً مع التأرجح','Bouge <kbd>{0}</kbd> gauche ↔ droite avec la balance'],
+['Grab the bar with a <kbd>{0}</kbd> and swing ↔','أمسك العارضة بـ<kbd>{0}</kbd> وتأرجح ↔','Agrippe la barre avec <kbd>{0}</kbd> et balance-toi ↔'],
+['Keep swinging and hold <kbd>{0}</kbd> (or <kbd>{1}</kbd>)','واصل التأرجح واضغط مطوّلاً على <kbd>{0}</kbd> (أو <kbd>{1}</kbd>)','Continue de te balancer et maintiens <kbd>{0}</kbd> (ou <kbd>{1}</kbd>)'],
+['Swing forward and let go of the <kbd>{0}</kbd> — keep <kbd>{1}</kbd> held!','تأرجح للأمام واترك <kbd>{0}</kbd> — مع إبقاء <kbd>{1}</kbd> مضغوطاً!','Balance-toi vers l’avant et lâche <kbd>{0}</kbd> — garde <kbd>{1}</kbd> enfoncé !'],
+['Move the <kbd>{0}</kbd>','حرّك <kbd>{0}</kbd>','Bouge <kbd>{0}</kbd>'],
+['Point the <kbd>{0}</kbd> down in front of you and hold <kbd>{1}</kbd>','وجّه <kbd>{0}</kbd> للأسفل أمامك واضغط مطوّلاً على <kbd>{1}</kbd>','Pointe <kbd>{0}</kbd> vers le bas devant toi et maintiens <kbd>{1}</kbd>'],
+['Keep holding and turn the <kbd>{0}</kbd> up and over ⟳','واصل الضغط وأدر <kbd>{0}</kbd> للأعلى وللأمام ⟳','Continue de maintenir et tourne <kbd>{0}</kbd> par-dessus ⟳'],
+['Point ahead and hold <kbd>{0}</kbd> too','وجّه للأمام واضغط مطوّلاً على <kbd>{0}</kbd> أيضاً','Vise devant et maintiens aussi <kbd>{0}</kbd>'],
+['Point up at the bar and hold <kbd>{0}</kbd> or <kbd>{1}</kbd>','وجّه للأعلى نحو العارضة واضغط مطوّلاً على <kbd>{0}</kbd> أو <kbd>{1}</kbd>','Vise la barre en haut et maintiens <kbd>{0}</kbd> ou <kbd>{1}</kbd>'],
+['Push the <kbd>{0}</kbd> left ↔ right with the swing','ادفع <kbd>{0}</kbd> يساراً ↔ يميناً مع التأرجح','Pousse <kbd>{0}</kbd> gauche ↔ droite avec la balance'],
+['Grab the bar and swing with the <kbd>{0}</kbd> ↔','أمسك العارضة وتأرجح بـ<kbd>{0}</kbd> ↔','Agrippe la barre et balance-toi avec <kbd>{0}</kbd> ↔'],
+['Keep swinging and hold <kbd>{0}</kbd>','واصل التأرجح واضغط مطوّلاً على <kbd>{0}</kbd>','Continue de te balancer et maintiens <kbd>{0}</kbd>'],
+['Swing forward and let go of the bar — keep <kbd>{0}</kbd> held!','تأرجح للأمام واترك العارضة — مع إبقاء <kbd>{0}</kbd> مضغوطاً!','Balance-toi vers l’avant et lâche la barre — garde <kbd>{0}</kbd> enfoncé !'],
+['Drag the <kbd>{0}</kbd> on the left side','اسحب <kbd>{0}</kbd> في الجهة اليسرى','Fais glisser <kbd>{0}</kbd> sur le côté gauche'],
+['Point the <kbd>{0}</kbd> down in front of you and tap <kbd>{1}</kbd>','وجّه <kbd>{0}</kbd> للأسفل أمامك واضغط <kbd>{1}</kbd>','Pointe <kbd>{0}</kbd> vers le bas devant toi et touche <kbd>{1}</kbd>'],
+['Turn the <kbd>{0}</kbd> up and over your hand ⟳','أدر <kbd>{0}</kbd> للأعلى وفوق يدك ⟳','Tourne <kbd>{0}</kbd> par-dessus ta main ⟳'],
+['Point ahead and tap <kbd>{0}</kbd>','وجّه للأمام واضغط <kbd>{0}</kbd>','Vise devant et touche <kbd>{0}</kbd>'],
+['Point up at the bar and tap <kbd>{0}</kbd> or <kbd>{1}</kbd>','وجّه للأعلى نحو العارضة واضغط <kbd>{0}</kbd> أو <kbd>{1}</kbd>','Vise la barre en haut et touche <kbd>{0}</kbd> ou <kbd>{1}</kbd>'],
+['Keep holding and move the <kbd>{0}</kbd> up, toward the wall ↗','واصل الضغط وحرّك <kbd>{0}</kbd> للأعلى نحو الجدار ↗','Continue de maintenir et bouge <kbd>{0}</kbd> vers le haut, vers le mur ↗'],
+['Keep aiming ↗ and hold <kbd>{0}</kbd> (or <kbd>{1}</kbd>)','واصل التصويب ↗ واضغط مطوّلاً على <kbd>{0}</kbd> (أو <kbd>{1}</kbd>)','Continue de viser ↗ et maintiens <kbd>{0}</kbd> (ou <kbd>{1}</kbd>)'],
+['Keep holding <kbd>{0}</kbd> and push the <kbd>{1}</kbd> ↗ toward the wall','واصل الضغط على <kbd>{0}</kbd> وادفع <kbd>{1}</kbd> ↗ نحو الجدار','Continue de maintenir <kbd>{0}</kbd> et pousse <kbd>{1}</kbd> ↗ vers le mur'],
+['Keep aiming ↗ and hold <kbd>{0}</kbd>','واصل التصويب ↗ واضغط مطوّلاً على <kbd>{0}</kbd>','Continue de viser ↗ et maintiens <kbd>{0}</kbd>'],
+['Push the <kbd>{0}</kbd> ↗ toward the wall','ادفع <kbd>{0}</kbd> ↗ نحو الجدار','Pousse <kbd>{0}</kbd> ↗ vers le mur'],
+['Grab the floor <b>{0}</b> of you, then roll over it','أمسك الأرض <b>{0}</b>، ثم تدحرج فوقها','Agrippe le sol <b>{0}</b>, puis roule par-dessus'],
+['Hold <b>{0}</b> again to charge','اضغط مطوّلاً على <b>{0}</b> مجدداً للشحن','Maintiens <b>{0}</b> encore pour charger'],
+['<b>{0}</b> the click down — the glove only grabs while you hold it','<b>{0}</b> النقرة — القفاز يمسك فقط ما دمت تضغط','<b>{0}</b> le clic enfoncé — le gant n’agrippe que tant que tu maintiens'],
+['<b>{0}</b> the key down — the glove only grabs while you hold it','<b>{0}</b> الزر — القفاز يمسك فقط ما دمت تضغط','<b>{0}</b> la touche enfoncée — le gant n’agrippe que tant que tu maintiens'],
+];
+/* what is inside <kbd>/<b> in those hints */
+const KBT={ar:{mouse:'الفأرة',stick:'العصا',joystick:'عصا التحكم',click:'زر الفأرة','Right click':'النقر الأيمن','Left click':'النقر الأيسر','in front':'أمامك',Hold:'اضغط مطوّلاً على',PUSH:'دفع',TAP:'انقر',HOLD:'اضغط مطوّلاً',Space:'مسافة'},
+           fr:{mouse:'la souris',stick:'le stick',joystick:'le joystick',click:'un clic','Right click':'clic droit','Left click':'clic gauche','in front':'devant toi',Hold:'Garde',PUSH:'POUSSER',TAP:'TOUCHE',HOLD:'MAINTIENS',Space:'Espace'}};
+/* texts with numbers / names inside */
+const T=s=>tr(s);
+const P=[
+[/^Level (\d+)$/,x=>'المستوى '+x[1],x=>'Niveau '+x[1]],
+[/^Extra level (\d+)$/,x=>'مستوى إضافي '+x[1],x=>'Niveau bonus '+x[1]],
+[/^(\d+) of (\d+) levels unlocked(?: · (\d+) extra levels)?$/,x=>x[1]+' من '+x[2]+' مستوى مفتوح'+(x[3]?' · '+x[3]+' مستوى إضافي':''),x=>x[1]+' sur '+x[2]+' niveaux débloqués'+(x[3]?' · '+x[3]+' niveaux bonus':'')],
+[/^Campaign – (\d+) of (\d+) levels unlocked · Play: (.+)$/,x=>'الحملة – '+x[1]+' من '+x[2]+' مستوى مفتوح · العب: '+T(x[3]),x=>'Campagne – '+x[1]+' sur '+x[2]+' niveaux débloqués · Jouer : '+T(x[3])],
+[/^🎬 Unlock (\d+) levels · (\d) \/ 5 ads$/,x=>'🎬 افتح '+x[1]+' مستوى · '+x[2]+' / 5 إعلانات',x=>'🎬 Débloque '+x[1]+' niveaux · '+x[2]+' / 5 pubs'],
+[/^🎁 Claim (\d+) new levels!$/,x=>'🎁 احصل على '+x[1]+' مستوى جديد!',x=>'🎁 Récupère '+x[1]+' nouveaux niveaux !'],
+[/^(🎬 )?Watch 5 ads to unlock · (\d) \/ 5$/,x=>(x[1]||'')+'شاهد 5 إعلانات للفتح · '+x[2]+' / 5',x=>(x[1]||'')+'Regarde 5 pubs pour débloquer · '+x[2]+' / 5'],
+[/^Watch 5 ads · Unlock (\d+) new levels$/,x=>'شاهد 5 إعلانات · افتح '+x[1]+' مستوى جديد',x=>'Regarde 5 pubs · Débloque '+x[1]+' nouveaux niveaux'],
+[/^(\d+) extra levels unlocked ✓$/,x=>x[1]+' مستوى إضافي مفتوح ✓',x=>x[1]+' niveaux bonus débloqués ✓'],
+[/^Ad (\d) of 5 watched – (\d) more to unlock (\d+) new levels!$/,x=>'الإعلان '+x[1]+' من 5 – بقي '+x[2]+' لفتح '+x[3]+' مستوى جديد!',x=>'Pub '+x[1]+' sur 5 regardée – encore '+x[2]+' pour débloquer '+x[3]+' nouveaux niveaux !'],
+[/^All 5 ads watched – claim your (\d+) new levels!$/,x=>'شاهدت 5 إعلانات – احصل على '+x[1]+' مستوى جديد!',x=>'5 pubs regardées – récupère tes '+x[1]+' nouveaux niveaux !'],
+[/^(\d+) NEW LEVELS!$/,x=>x[1]+' مستوى جديد!',x=>x[1]+' NOUVEAUX NIVEAUX !'],
+[/^Ad was closed before completion\. Watch the full ad to receive your (\d+) Coins!$/,x=>'أُغلق الإعلان قبل نهايته. شاهد الإعلان كاملاً لتحصل على '+x[1]+' عملات!',x=>'La pub a été fermée avant la fin. Regarde-la en entier pour recevoir tes '+x[1]+' pièces !'],
+[/^Watch ad · Get (\d+) coins$/,x=>'شاهد إعلاناً · احصل على '+x[1]+' عملات',x=>'Regarde une pub · Gagne '+x[1]+' pièces'],
+[/^\+(\d+) Coins!$/,x=>'+'+x[1]+' عملات!',x=>'+'+x[1]+' pièces !'],
+[/^First to (\d+)$/,x=>'الأول إلى '+x[1],x=>'Premier à '+x[1]],
+[/^(\d+) minutes$/,x=>x[1]+' دقائق',x=>x[1]+' minutes'],
+[/^Room (\S+) · (\d+) players$/,x=>'الغرفة '+x[1]+' · '+x[2]+' لاعبين',x=>'Salon '+x[1]+' · '+x[2]+' joueurs'],
+[/^This room is (.+) – waiting for the room to fill…$/,x=>'هذه غرفة '+T(x[1])+' – في انتظار امتلاء الغرفة…',x=>'Ce salon est en mode '+T(x[1])+' – en attente que le salon se remplisse…'],
+[/^Room code copied: (.+)$/,x=>'تم نسخ رمز الغرفة: '+x[1],x=>'Code du salon copié : '+x[1]],
+[/^Could not copy automatically\. The code is (.+)$/,x=>'تعذّر النسخ تلقائياً. الرمز هو '+x[1],x=>'Copie automatique impossible. Le code est '+x[1]],
+[/^Network error: (.+)$/,x=>'خطأ في الشبكة: '+x[1],x=>'Erreur réseau : '+x[1]],
+[/^Could not reach room (.*)$/,x=>'تعذّر الوصول إلى الغرفة '+x[1],x=>'Impossible de joindre le salon '+x[1]],
+[/^Team A \(red\) vs Team B \(blue\) · (\d) VS (\d)(?: · Get the Flag| · first to (\d+))?\. Starts when the room is full\.$/,x=>'الفريق A (أحمر) ضد الفريق B (أزرق) · '+x[1]+' ضد '+x[2]+(x[3]?' · الأول إلى '+x[3]:/Flag/.test(x[0])?' · التقط العلم':'')+'. تبدأ عندما تمتلئ الغرفة.',x=>'Équipe A (rouge) contre équipe B (bleue) · '+x[1]+' VS '+x[2]+(x[3]?' · premier à '+x[3]:/Flag/.test(x[0])?' · Attrape le drapeau':'')+'. Démarre quand le salon est plein.'],
+[/^TIME ([\d.]+)s(\s+)·\s+BEST ([\d.]+)s$/,x=>'الوقت '+x[1]+'ث'+x[2]+'·'+x[2]+'الأفضل '+x[3]+'ث',x=>'TEMPS '+x[1]+'s'+x[2]+'·'+x[2]+'RECORD '+x[3]+'s'],
+[/^ROUND (\d+) WINNER!$/,x=>'الفائز بالجولة '+x[1]+'!',x=>'VAINQUEUR DE LA MANCHE '+x[1]+' !'],
+[/^ROUND (\d+) OF (\d+) - 3 RANDOM LEVELS TOURNAMENT$/,x=>'الجولة '+x[1]+' من '+x[2]+' - بطولة 3 مستويات عشوائية',x=>'MANCHE '+x[1]+' SUR '+x[2]+' - TOURNOI DE 3 NIVEAUX AU HASARD'],
+[/^TOURNAMENT COMPLETE \((\d+) RANDOM LEVELS\) - MOST POINTS WINS$/,x=>'انتهت البطولة ('+x[1]+' مستويات عشوائية) - الأكثر نقاطاً يفوز',x=>'TOURNOI TERMINÉ ('+x[1]+' NIVEAUX AU HASARD) - LE PLUS DE POINTS GAGNE'],
+[/^TOTAL (\d+)$/,x=>'المجموع '+x[1],x=>'TOTAL '+x[1]],
+[/^TEAM ([AB]) GOAL$/,x=>'هدف الفريق '+x[1],x=>'BUT ÉQUIPE '+x[1]],
+[/^GOAL!\s+Team ([AB])$/,x=>'هدف! الفريق '+x[1],x=>'BUT ! Équipe '+x[1]],
+[/^FLAG CAPTURED!\s+Team ([AB]) wins$/,x=>'تم التقاط العلم! الفريق '+x[1]+' يفوز',x=>'DRAPEAU CAPTURÉ ! L’équipe '+x[1]+' gagne'],
+[/^Team ([AB])( wins!?)?$/,x=>'الفريق '+x[1]+(x[2]?' يفوز!':''),x=>'Équipe '+x[1]+(x[2]?' gagne !':'')],
+[/^(.+) was disqualified – 4 personal fouls$/,x=>x[1]+' طُرد – 4 أخطاء شخصية',x=>x[1]+' est disqualifié – 4 fautes personnelles'],
+[/^You need (\d+) more coins? – (.+)$/,x=>'تحتاج '+x[1]+' عملة إضافية – '+T(x[2].charAt(0).toUpperCase()+x[2].slice(1)),x=>'Il te manque '+x[1]+' pièce'+(x[1]>1?'s':'')+' – '+T(x[2].charAt(0).toUpperCase()+x[2].slice(1))],
+[/^(.+) – locked · open the game 7 days in a row \((\d)\/7\)$/,x=>T(x[1])+' – مقفل · افتح اللعبة 7 أيام متتالية ('+x[2]+'/7)',x=>T(x[1])+' – verrouillé · ouvre le jeu 7 jours de suite ('+x[2]+'/7)'],
+[/^(.+) – locked · buy it in the Shop for (\d+)(.*)$/,x=>T(x[1])+' – مقفل · اشتره من المتجر مقابل '+x[2]+' عملة',x=>T(x[1])+' – verrouillé · achète-le à la Boutique pour '+x[2]+' pièces'],
+[/^(.+) is not for sale – open the game 7 days in a row \((\d)\/7\) to get it!$/,x=>T(x[1])+' ليس للبيع – افتح اللعبة 7 أيام متتالية ('+x[2]+'/7) لتحصل عليه!',x=>T(x[1])+' n’est pas à vendre – ouvre le jeu 7 jours de suite ('+x[2]+'/7) pour l’avoir !'],
+[/^(.+) is yours – you are wearing it now!$/,x=>T(x[1])+' أصبح لك – أنت ترتديه الآن!',x=>T(x[1])+' est à toi – tu le portes maintenant !'],
+[/^A gift for every player: (.+)!$/,x=>'هدية لكل اللاعبين: '+T(x[1])+'!',x=>'Un cadeau pour chaque joueur : '+T(x[1])+' !'],
+[/^Record: (.+) – ([\d.]+)s$/,x=>'الرقم القياسي: '+x[1]+' – '+x[2]+'ث',x=>'Record : '+x[1]+' – '+x[2]+'s'],
+[/^🔒 After level (\d+)$/,x=>'🔒 بعد المستوى '+x[1],x=>'🔒 Après le niveau '+x[1]],
+[/^Until (.+)$/,x=>'حتى '+x[1],x=>'Jusqu’au '+x[1]],
+[/^Reason: (.*)$/,x=>'السبب: '+x[1],x=>'Raison : '+x[1]],
+];
+for(const [en,ar,fr] of W){D.ar.set(en,ar);D.fr.set(en,fr)}
+const LANGS=['en','ar','fr'];
+function detect(){try{const v=localStorage.getItem(K);if(LANGS.includes(v))return v}catch(e){}
+  const l=[].concat(navigator.languages||[],navigator.language||[]);for(const x of l){const c=String(x).slice(0,2).toLowerCase();if(c==='ar'||c==='fr')return c;if(c==='en')return'en'}return'en'}
+let LANG=detect(),CACHE=new Map();
+function tr(s){if(LANG==='en'||typeof s!=='string'||!s)return s;const c=CACHE.get(s);if(c!==undefined)return c;
+  let r=s;const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s),core=m[2];
+  if(core&&/[A-Za-z]/.test(core)){let t=D[LANG].get(core);
+    if(t===undefined){const fi=LANG==='ar'?1:2;for(const p of P){const x=p[0].exec(core);if(x){t=p[fi](x);break}}}
+    if(t!==undefined)r=m[1]+t+m[3]}
+  if(CACHE.size>5000)CACHE.clear();CACHE.set(s,r);return r}
+window.cfT=tr;window.cfLang=()=>LANG;
+
+/* ---------- DOM ---------- */
+const SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,NOSCRIPT:1,CODE:1};
+const skipEl=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(SKIP[e.tagName]||(e.classList&&e.classList.contains('notranslate'))||e.id==='lcode'||e.id==='perf')return true}return false};
+const SRC=new WeakMap(),ESRC=new WeakMap(),ASRC=new WeakMap();
+function txText(n){const d=n.data,r=SRC.get(n);const src=r&&d===r[1]?r[0]:d;if(!/[A-Za-z]/.test(src)){if(r)SRC.delete(n);return}const out=tr(src);SRC.set(n,[src,out]);if(d!==out)n.data=out}
+/* elements made of text + <kbd>/<b> only: translate the whole sentence (words can move around the keys) */
+const HT={ar:new Map(),fr:new Map()};
+const norm=h=>{const parts=[];const k=h.replace(/<(kbd|b)>([^<]*)<\/\1>/g,(m,t,c)=>{parts.push(c);return'<'+t+'>{'+(parts.length-1)+'}</'+t+'>'});return [k.replace(/\s+/g,' ').trim(),parts]};
+for(const [en,ar,fr] of H){const k=norm(en)[0];HT.ar.set(k,ar);HT.fr.set(k,fr)}
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const unesc=s=>String(s).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+function simpleMix(el){let has=false;for(const c of el.childNodes){if(c.nodeType===3)continue;if(c.nodeType!==1)return false;if(c.tagName==='KBD'||c.tagName==='B'){if(c.children.length)return false;has=true}else if(c.tagName!=='BR')return false}return has}
+function txEl(el){const cur=el.innerHTML,r=ESRC.get(el);const src=r&&cur===r[1]?r[0]:cur;
+  let out=src;if(LANG!=='en'){const [k,parts]=norm(src),t=HT[LANG].get(k);
+    if(t!==undefined){const kb=KBT[LANG];out=t.replace(/\{(\d)\}/g,(m,i)=>{const c=unesc(parts[+i]||'');return esc(kb[c]||tr(c))})}
+    else{ESRC.delete(el);el.childNodes.forEach(c=>{if(c.nodeType===3)txText(c);else if(c.firstChild&&c.firstChild.nodeType===3)txText(c.firstChild)});return true}}
+  ESRC.set(el,[src,out]);if(cur!==out)el.innerHTML=out;return true}
+const ATTRS=['title','placeholder'];
+function txAttr(el,a){const v=el.getAttribute(a);if(!v)return;let r=ASRC.get(el);if(!r){r={};ASRC.set(el,r)}const o=r[a];const src=o&&v===o[1]?o[0]:v;const out=tr(src);r[a]=[src,out];if(v!==out)el.setAttribute(a,out)}
+function walk(root){if(!root)return;if(root.nodeType===3){if(root.parentElement&&!skipEl(root.parentElement)){if(simpleMix(root.parentElement))txEl(root.parentElement);else txText(root)}return}
+  if(root.nodeType!==1||skipEl(root))return;
+  if(simpleMix(root)){txEl(root);return}
+  for(const a of ATTRS)if(root.hasAttribute&&root.hasAttribute(a))txAttr(root,a);
+  const tw=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeType===1&&(SKIP[n.tagName]||n.classList.contains('notranslate')||n.id==='lcode'||n.id==='perf')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const els=[],txs=[];let n;while((n=tw.nextNode())){if(n.nodeType===1)els.push(n);else txs.push(n)}
+  const done=new Set();for(const e of els){for(const a of ATTRS)if(e.hasAttribute(a))txAttr(e,a);if(simpleMix(e)){txEl(e);done.add(e)}}
+  for(const t of txs)if(!done.has(t.parentElement))txText(t)}
+let mo=null;
+function observe(){if(mo||!document.body)return;mo=new MutationObserver(list=>{for(const m of list){
+    if(m.type==='characterData')walk(m.target);
+    else if(m.type==='attributes')txAttr(m.target,m.attributeName);
+    else{if(m.target.nodeType===1&&simpleMix(m.target)&&!skipEl(m.target)){txEl(m.target);continue}m.addedNodes.forEach(walk)}}});
+  mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS})}
+
+/* ---------- canvas text + alerts ---------- */
+try{const CP=CanvasRenderingContext2D.prototype;for(const k of ['fillText','strokeText','measureText']){const o=CP[k];if(!o)continue;
+  CP[k]=function(t){if(LANG==='en'||typeof t!=='string')return o.apply(this,arguments);const a=Array.prototype.slice.call(arguments);a[0]=tr(t);
+    if(LANG==='ar'&&this.letterSpacing&&this.letterSpacing!=='0px'){const ls=this.letterSpacing;this.letterSpacing='0px';try{return o.apply(this,a)}finally{this.letterSpacing=ls}}
+    return o.apply(this,a)}}}catch(e){}
+try{const oa=window.alert,oc=window.confirm;window.alert=function(m){return oa.call(window,tr(String(m)))};window.confirm=function(m){return oc.call(window,tr(String(m)))}}catch(e){}
+
+/* ---------- main menu cards: the words are painted in the pictures → a label with the same colour on top ---------- */
+// [class, picture w, h, text box y0, y1, x0, x1, banner colour]
+const CARDS=[['single',286,324,270,291,57,234,'#839aa8'],['char',286,324,251,311,54,245,'#839aa8'],['with',286,664,571,632,60,230,'#48a080'],['against',287,664,567,628,26,258,'#9b314d'],
+  ['levels',330,373,310,335,103,234,'#839aa8'],['tv',326,147,121,140,59,270,'#839aa8'],['created',329,113,56,77,59,277,'#839aa8'],['bball',326,147,120,139,75,254,'#839aa8'],
+  ['ctf',326,147,117,137,64,264,'#839aa8'],['wire',326,147,118,137,32,296,'#839aa8'],['create',442,499,420,459,30,411,'#839aa8'],['join',450,511,425,459,60,400,'#839aa8']];
+const CT={ar:{single:'لعب فردي',char:'اختر الشخصية',with:'العب مع الأصدقاء',against:'العب ضد الأصدقاء',levels:'المستويات',tv:'مواجهة الفرق',created:'من صنع',bball:'كرة السلة',ctf:'التقط العلم',wire:'كرة السلك',create:'إنشاء غرفة',join:'انضم إلى لعبة'},
+          fr:{single:'SOLO',char:'CHOISIR LE PERSONNAGE',with:'JOUER AVEC DES AMIS',against:'JOUER CONTRE DES AMIS',levels:'NIVEAUX',tv:'MATCH EN ÉQUIPES',created:'CRÉÉ PAR',bball:'BASKET',ctf:'ATTRAPE LE DRAPEAU',wire:'BALLE SUR CÂBLE',create:'CRÉER UN SALON',join:'REJOINDRE'}};
+let ro=null;
+function cardFit(b){const s=b.querySelector('.cf-cardlbl');if(!s||!b.offsetWidth)return;const two=+s.dataset.two;let f=b.offsetWidth*(two?.085:.09)*(LANG==='ar'?1.25:1);s.style.fontSize=f+'px';
+  for(let i=0;i<8&&(s.scrollWidth>s.clientWidth+1||s.scrollHeight>s.clientHeight+1);i++){f*=.9;s.style.fontSize=f+'px'}}
+function cards(){for(const [k,w,h,y0,y1,x0,x1,col] of CARDS){const b=document.querySelector('.mc-'+k);if(!b)continue;let s=b.querySelector('.cf-cardlbl');
+  if(LANG==='en'){if(s)s.remove();continue}
+  if(!s){s=document.createElement('span');s.className='cf-cardlbl notranslate';b.appendChild(s);if(window.ResizeObserver){ro=ro||new ResizeObserver(es=>es.forEach(e=>cardFit(e.target)));ro.observe(b)}}
+  const L=Math.min(x0-8,w*.08),R=Math.max(x1+8,w*.92),T0=y0-7,B0=y1+7;
+  s.style.cssText='left:'+(L/w*100)+'%;width:'+((R-L)/w*100)+'%;top:'+(T0/h*100)+'%;height:'+((B0-T0)/h*100)+'%;background:'+col;
+  s.dataset.two=(y1-y0)>40?1:0;s.textContent=CT[LANG][k]||'';cardFit(b)}}
+
+/* ---------- CSS + language picker ---------- */
+const css=document.createElement('style');css.textContent=
+ 'html[lang=ar] body *{letter-spacing:0!important}'+
+ 'html[lang=ar] body *:not(canvas){unicode-bidi:plaintext}'+
+ 'html[lang=ar] .scr:not(#menu):not(#tvgames):not(#friends){direction:rtl}html[lang=ar] .scr [style*="text-align:left"]{text-align:right!important}'+
+ 'html[lang=ar] .mgrid,html[lang=ar] .mgrid *{unicode-bidi:normal}'+
+ 'html[lang=ar] .scr input[type=range]{direction:ltr}'+
+ '.mcard{position:relative}'+
+ '.cf-cardlbl{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;color:#fbf7ee;font-weight:900;line-height:1.08;border-radius:8px;pointer-events:none;overflow:hidden;padding:0 4%;box-sizing:border-box;font-family:ui-rounded,"Nunito","Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:.03em;text-shadow:0 2px 0 rgba(0,0,0,.18)}'+
+ 'html[lang=ar] .cf-cardlbl{font-family:system-ui,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif}'+
+ '#langrow .langs{display:flex;gap:8px}#langrow .langb{flex:1;min-width:0;padding:10px 6px;font-size:15px}#langrow .langb.on{background:#ff8a00;color:#fff;box-shadow:0 4px 0 #c2410c}';
+(document.head||document.documentElement).appendChild(css);
+function picker(){document.querySelectorAll('#langrow .langb').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
+  if(!picker.on){picker.on=1;document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#langrow .langb');if(!b)return;try{localStorage.setItem(K,b.dataset.lang)}catch(er){}setLang(b.dataset.lang)})}}
+function setLang(l){if(!LANGS.includes(l))return;LANG=l;CACHE=new Map();document.documentElement.lang=l;walk(document.body);cards();picker();try{if(typeof window.renderLevels==='function')window.renderLevels()}catch(e){}}
+window.cfSetLang=setLang;
+function start(){document.documentElement.lang=LANG;walk(document.body);observe();cards();picker()}
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+})();
+
+</script>
 <script id="first-levels-js">
 /* ===== v107 FIRST LEVELS: tips + GHOST FROG + ghost RECORD mode =====
    The 4 new first levels (ids 49-52) each have one short tip (shown for a few seconds when the level starts).
@@ -6130,7 +6496,7 @@ function mountButton(){
   exBtn.addEventListener('click',()=>window.exGo());
   refreshButton()}
 window.exGo=()=>{if(exOn()){go('levels');return}if(EXS.ads>=5){if(typeof window.exClaim==='function')window.exClaim();return}watchRewarded('levels')}; // v107: Shop card, win screen and Levels screen
-function refreshButton(){try{if(window.vexUI)window.vexUI()}catch(e){}try{if(scene==='levels'&&typeof renderLevels==='function'&&EX_AVAIL&&EXS.ads!==refreshButton.lastAds){refreshButton.lastAds=EXS.ads;renderLevels()}}catch(e){}if(!adRow)return;
+function refreshButton(){try{if(window.vexUI)window.vexUI()}catch(e){}try{if(refreshButton.lastAds===undefined)refreshButton.lastAds=EXS.ads;if(scene==='levels'&&typeof renderLevels==='function'&&EX_AVAIL&&EXS.ads!==refreshButton.lastAds){refreshButton.lastAds=EXS.ads;const L=$('levels'),sc=L?L.scrollTop:0;renderLevels();if(L)L.scrollTop=sc}}catch(e){}if(!adRow)return;
   const avail=native||simOk;adRow.style.display=avail?'flex':'none';
   const ready=native?S.rewardReady&&!S.rewardShowing:!S.rewardShowing,lbl=native&&!S.rewardReady?'LOADING…':'WATCH';
   adBtn.disabled=!ready;adBtn.querySelector('b').textContent=lbl;
@@ -6277,7 +6643,7 @@ async function remind(ask){if(!LN||remBusy)return;remBusy=true;
       try{localStorage.setItem(ASKED,'1')}catch(e){}
       p=await LN.requestPermissions();if(p.display!=='granted')return}
     const d=new Date();d.setHours(HOUR,0,0,0);if(last()>=today()||d.getTime()<=Date.now()+60e3)d.setDate(d.getDate()+1);
-    const list=RID.map((id,k)=>{const at=new Date(d);at.setDate(d.getDate()+k);return{id,title:'Crazy Frogs',body:MSG[k],smallIcon:'ic_stat_cf',iconColor:'#5BB85A',schedule:{at,allowWhileIdle:true}}});
+    const list=RID.map((id,k)=>{const at=new Date(d);at.setDate(d.getDate()+k);return{id,title:'Crazy Frogs',body:(window.cfT?window.cfT(MSG[k]):MSG[k]),smallIcon:'ic_stat_cf',iconColor:'#5BB85A',schedule:{at,allowWhileIdle:true}}});
     try{await LN.cancel({notifications:RID.map(id=>({id}))})}catch(e){}
     await LN.schedule({notifications:list})}
   catch(e){console.warn('[reminder]',e)}finally{remBusy=false}}
@@ -6393,7 +6759,8 @@ function confetti(n){const cols=['#ffc933','#ff5d8f','#4fd98a','#63bed3','#c58bf
 function fanfare(){try{[[523,659],[659,784],[784,1047],[1047,1568],[1568,2093]].forEach((p,k)=>setTimeout(()=>sfx(p[0],p[1],.24,'triangle',.15),k*130))}catch(e){}}
 let onGo=null;
 function openWin(o){
-  win.querySelector('.xwtitle').innerHTML=[...o.title].map((ch,i)=>'<b style="--i:'+i+'">'+(ch===' '?' ':ch)+'</b>').join('');
+  const ttl=window.cfT?window.cfT(o.title):o.title; /* v108b */
+  win.querySelector('.xwtitle').innerHTML=/[\u0600-\u06FF]/.test(ttl)?'<b style="--i:0">'+ttl+'</b>':[...ttl].map((ch,i)=>'<b style="--i:'+i+'">'+(ch===' '?' ':ch)+'</b>').join('');
   win.querySelector('.xwbody').innerHTML='';win.querySelector('.xwbody').appendChild(o.body);
   win.querySelector('.xwsub').textContent=o.sub;win.querySelector('.xwgo').textContent=o.go;onGo=o.onGo;
   win.querySelector('.xwlater').textContent=o.later||'Later'; // v88: the update popup says "Continue to menu"
@@ -6407,7 +6774,7 @@ function levelsWin(){const g=document.createElement('div');g.className='xwgrid';
   for(let i=0;i<EX_N;i++){const t=document.createElement('div');t.className='xwt';t.style.setProperty('--i',i);
     const cv=document.createElement('canvas');cv.width=176;cv.height=99;try{drawPreview(cv,campObj(CAMP_MAIN+i))}catch(e){}
     t.appendChild(cv);t.insertAdjacentHTML('beforeend','<i>★'+(i+1)+'</i>');g.appendChild(t)}
-  openWin({title:EX_N+' NEW LEVELS!',body:g,sub:'Unlocked! Play them in Single Play and Play with Friends – your times go on the leaderboard.',go:'PLAY NOW ▶',onGo:()=>{try{go('levels')}catch(e){}}})}
+  openWin({title:EX_N+' NEW LEVELS!',body:g,sub:'Unlocked! Play them in Single Play and Play with Friends – your times go on the leaderboard.',go:'PLAY NOW ▶',onGo:()=>{try{if(vic&&typeof victoryLevels==='function'){victoryLevels();return}go('levels')}catch(e){}}})}
 window.exAdDone=function(){ // one rewarded ad fully watched for the levels
   if(!EX_AVAIL||EXS.on)return;EXS.ads=Math.min(5,EXS.ads+1);exSave();push();
   try{window.exUI()}catch(e){}
