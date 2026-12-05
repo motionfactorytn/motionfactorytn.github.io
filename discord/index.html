@@ -140,6 +140,10 @@ html.hud-peek #tvhud{transition:transform .45s cubic-bezier(.2,1.3,.4,1);transfo
 #menu .note{color:#7a8a99;text-align:center;margin:-6px 0 0}
 .mtoast{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%) scale(.6);opacity:0;pointer-events:none;background:#ff4d6a;color:#fff;padding:9px 18px;border-radius:999px;font:800 16px/1 ui-rounded,"Nunito",system-ui,sans-serif;box-shadow:0 5px 0 #b8304a;white-space:nowrap}
 .mtoast.on{animation:mToast 1.8s ease both}
+.mtoast.tvt{white-space:normal;width:max-content;max-width:min(80vw,300px);text-align:center;line-height:1.25;z-index:5}.mtoast.tvt.on{animation-duration:3.2s}
+.mlock{position:absolute;right:6%;top:6%;z-index:4;pointer-events:none;font-style:normal;font-size:clamp(20px,3.4vw,34px);background:#fff;border-radius:50%;padding:.18em;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.mwrap.tvlk .mcard{filter:grayscale(.55) brightness(.9)}
+#vsset{margin-top:calc(10*var(--u))}.fx .num.wide{width:auto;border-radius:calc(29*var(--u));padding:0 calc(20*var(--u));font-size:calc(19*var(--u))}
 .mspark{position:absolute;pointer-events:none;color:#ffc933;font-size:calc(26*var(--u) + 8px);line-height:1;text-shadow:0 0 8px #fff;animation:mSpark .7s ease-out forwards;z-index:5}
 @keyframes mIn{0%{opacity:0;transform:translateY(46px) scale(.65) rotate(var(--r0,-5deg))}100%{opacity:1;transform:none}}
 @keyframes mFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(calc(-7*var(--u) - 1px)) rotate(var(--fr,.5deg))}}
@@ -462,7 +466,7 @@ div.mwallet{cursor:default}div.mwallet:hover{transform:none}
 <div class="mcol"><div class="mwrap tall" style="--cw:286;--d:.28s;--fl:6.4s;--fr:-.4deg;--r0:-4deg"><div class="mtoast" id="mtoast">Coming soon!</div><button class="mcard mc-against" data-mgo="versus" aria-label="Play Against Friends"></button></div></div>
 <div class="mcol"><div class="mwrap tall" style="--cw:338;--d:.22s;--fl:5.9s;--fr:.5deg;--r0:5deg"><button class="mcard mc-pub" data-mgo="pubrooms" aria-label="Join Public Room"></button></div></div>
 <div class="mcol"><div class="mwrap" style="--cw:330;--d:.18s;--fl:5.5s;--r0:6deg"><button class="mcard mc-levels" data-mgo="levels" aria-label="Levels"></button></div>
-<div class="mwrap" style="--cw:330;--d:.26s;--fl:5.7s;--fr:.5deg;--r0:5deg"><button class="mcard mc-tv" data-mgo="tvs" aria-label="Team Versus"></button></div>
+<div class="mwrap" style="--cw:330;--d:.26s;--fl:5.7s;--fr:.5deg;--r0:5deg"><div class="mtoast tvt" id="tvtoast"></div><i class="mlock hid" id="tvlock">🔒</i><button class="mcard mc-tv" data-mgo="tvs" aria-label="Team Versus"></button></div>
 <div class="mwrap" style="--cw:329;--d:.34s;--fl:4.9s;--fr:-.6deg;--r0:-6deg"><button class="mcard mc-created" data-mgo="credits" aria-label="Created By"></button></div></div>
 </div>
 <div class="mutil"><button id="binvite" type="button" class="mpill minv"><span class="minv-ic">👋</span>Invite friends<b class="minv-b">+5 <i class="coinic"></i></b></button><button data-go="settings" class="mpill">Settings ⚙</button><button id="btut" type="button" class="mpill">Tutorial 🎓</button><button id="bctl" type="button" class="mpill hid">Controls 🎮</button><button id="bdeflevel" class="mpill hid">Back to campaign</button><button data-go="gloves" class="mpill hid">Gloves…</button><button data-go="shop" class="mpill mshop"><span class="msh-ic">🛍️</span>Shop</button></div>
@@ -479,7 +483,7 @@ div.mwallet{cursor:default}div.mwallet:hover{transform:none}
 <div id="create" class="scr fx hid"><div class="mroot"><div class="vsb hid">VERSUS</div><div class="fpanel">
 <div class="flab">Your character</div><div class="pick" data-pick></div>
 <div class="flab">Level</div><div class="fsel"><button type="button" class="cs-arr l" id="clvp" aria-label="Previous level"></button><div class="fsel-box"><span class="fsel-txt" id="clvtxt"></span></div><button type="button" class="cs-arr r" id="clvn" aria-label="Next level"></button><select id="clv" class="hid"></select></div>
-<div class="flab" id="ccl">Number of players</div><div id="cc" class="fnum"></div><div id="tvset" class="hid"><div class="flab">Max score</div><div id="tvmax" class="fnum"></div><div class="flab">Match timer (minutes)</div><div id="tvtim" class="fnum"></div><div class="flab" id="swlvlL" style="display:none">Level</div><div id="swlvl" class="fnum" style="display:none"></div></div>
+<div class="flab" id="ccl">Number of players</div><div id="cc" class="fnum"></div><div id="tvset" class="hid"><div class="flab">Max score</div><div id="tvmax" class="fnum"></div><div class="flab">Match timer (minutes)</div><div id="tvtim" class="fnum"></div><div class="flab" id="swlvlL" style="display:none">Level</div><div id="swlvl" class="fnum" style="display:none"></div></div><div id="vsset" class="hid"><div class="flab">Rounds</div><div id="vsrnd" class="fnum"></div></div>
 <div class="fband"><div class="ftitle">Create room</div></div></div>
 <div class="mutil"><button data-go="friends" class="mpill">Back</button><button id="bcreate" class="mpill gold">Create</button></div><div id="cmsg" class="note"></div></div></div>
 <div id="join" class="scr fx hid"><div class="mroot"><div class="vsb hid">VERSUS</div><div class="fpanel">
@@ -2823,7 +2827,23 @@ function drawVictory(FX,FY,FW,FH){
 function vsApply(i,doReset){LV.list=vsAll().slice();LV.i=i;customLevel=false;vsOn=true;applyLevel(JSON.parse(LV.list[i]),doReset);best=null}
 const VS_ROUNDS=3;
 const VS_OFF=[0,3,6,7,8]; /* v109: removed rounds (against level 1, 4, 7, 8, 9) - kept in VS_JSON so positions never move */
-function vsPickOrder(){const VA=vsAll(),n=Math.min(VS_ROUNDS,VA.length-VS_OFF.filter(i=>i<VA.length).length),o=[];if(!Array.isArray(VSX.bag))VSX.bag=[];let g=0; // v103: no level twice until every versus level was played
+/* v111: ROUNDS choice in Play Against Friends -> Create room: 0 = the 3 rounds are boat levels (default), 1 = random = 1 boat level + 2 other levels */
+let VS_RM=(()=>{try{return localStorage.getItem('cf.vsrm')==='1'?1:0}catch(e){return 0}})();
+function vsRndUI(){const b=$('vsrnd');if(!b)return;if(!b.children.length)[['⛵ Boat levels',0],['🎲 Random',1]].forEach(([t,v])=>{const x=document.createElement('button');x.type='button';x.className='num wide';x.textContent=t;x.dataset.v=v;
+    x.onclick=()=>{VS_RM=v;try{localStorage.setItem('cf.vsrm',String(v))}catch(e){}vsRndUI()};b.appendChild(x)});
+  [...b.children].forEach(x=>x.classList.toggle('on',Number(x.dataset.v)===VS_RM))}
+function vsPickOrder(){const VA=vsAll(),isB=k=>/"boat"\s*:\s*true/.test(VA[k]||''),ok=VA.map((_,k)=>k).filter(k=>!VS_OFF.includes(k)),B=ok.filter(isB),NB=ok.filter(k=>!isB(k));
+  const want=VS_RM===1?[1,0,0]:[1,1,1],o=[]; // 1 = boat round, 0 = other round
+  if(!Array.isArray(VSX.bagB))VSX.bagB=[];if(!Array.isArray(VSX.bagN))VSX.bagN=[];
+  const take=(boat)=>{const L=boat?B:NB,key=boat?'bagB':'bagN';if(!L.length)return -1;let g=0; // no level twice until every level of that kind was played
+    while(g++<40){if(!VSX[key].length){const a=L.slice();for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0,t=a[i];a[i]=a[j];a[j]=t}VSX[key]=a}
+      const i=VSX[key].shift();if(!o.includes(i)&&!(o.length===0&&i===VSX.last&&L.length>1))return i}return -1};
+  for(const w of want){let i=take(!!w);if(i<0)i=take(!w);if(i>=0)o.push(i)}
+  if(VS_RM===1){for(let i=o.length-1;i>0;i--){const j=(Math.random()*(i+1))|0,t=o[i];o[i]=o[j];o[j]=t}} // random: the boat round can be 1st, 2nd or 3rd
+  else{const isM=k=>/"name"\s*:\s*"Boat level M[12]"/.test(VA[k]||''),M=B.filter(isM);   // v109d: one of the boat rounds is always M1 or M2
+    if(M.length&&!o.some(isM)){const bp=o.map((k,p)=>p).filter(p=>isB(o[p])),fm=M.filter(k=>!o.includes(k));if(bp.length&&fm.length)o[bp[(Math.random()*bp.length)|0]]=fm[(Math.random()*fm.length)|0]}}
+  if(!o.length)o.push(ok[0]||0);VSX.last=o[o.length-1];return o}
+function vsPickOrderOld(){const VA=vsAll(),n=Math.min(VS_ROUNDS,VA.length-VS_OFF.filter(i=>i<VA.length).length),o=[];if(!Array.isArray(VSX.bag))VSX.bag=[];let g=0; // v103: no level twice until every versus level was played (v111: replaced by vsPickOrder above, kept for reference)
   while(o.length<n&&g++<50){if(!VSX.bag.length){const a=VA.map((_,i)=>i).filter(i=>!o.includes(i)&&!VS_OFF.includes(i));for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0,t=a[i];a[i]=a[j];a[j]=t}
       if(a.length>1&&a[0]===VSX.last){const t=a[0];a[0]=a[1];a[1]=t}VSX.bag=a}const i=VSX.bag.shift();if(i!==undefined&&!o.includes(i)&&!VS_OFF.includes(i))o.push(i)}
   {const isB=k=>/"boat"\s*:\s*true/.test(VA[k]||''),B=VA.map((_,k)=>k).filter(k=>isB(k)&&!VS_OFF.includes(k));   // v109d: 2+ different boat rounds in every match
@@ -2840,6 +2860,7 @@ function vsAward(pl){VSX.win=pl.i;VSX.round++;VSX.pts[pl.i]=(VSX.pts[pl.i]||0)+1
 function vsUI(id){
   if(id==='menu'){vsMode=false;tvMode=false;ctfMode=false;swMode=false}
   const on=vsMode||vsOn||tvMode||TV.on;document.querySelectorAll('.vsb').forEach(e=>{e.classList.toggle('hid',!on);e.textContent=(tvMode||TV.on)?(id==='tvgames'?'TEAM VERSUS':((ctfMode||CTF.on)?'GET THE FLAG':((swMode||SW.on)?'SWING WIRE BALL':'BASKETBALL'))):'VERSUS'});tvUI(id);
+  {const vs=$('vsset');if(vs){const sh=id==='create'&&vsMode&&!tvMode;vs.classList.toggle('hid',!sh);if(sh)vsRndUI()}} // v111: rounds choice (boat levels / random)
   if(id==='create'){const f=$('clv').closest('.fsel');if(f){f.style.display=(vsMode||tvMode)?'none':'';const l=f.previousElementSibling;if(l)l.style.display=(vsMode||tvMode)?'none':''}}}
 const vsChar=i=>{const c=net.role==='client'?CHS[i]:(i===0?myCh:CHS[i]);return c>=0&&c<CHARS.length?c:0};
 function vsDrawChar(ci,x,y,size,rot,sc){const im=CHARS[ci].img;if(!(im&&im.complete&&im.naturalWidth))return;
@@ -3026,10 +3047,11 @@ function draw(){
 const $=id=>document.getElementById(id);
 function setMsg(id,t){$(id).textContent=t||''}
 var fromLv=false; // v106: the current single-player level was started from the Levels screen
-function show(id){scene=id;if(id==='menu')fromLv=false;$('pp').classList.add('hid');document.querySelectorAll('.scr').forEach(e=>e.classList.add('hid'));
+function show(id){scene=id;if(id==='menu'){fromLv=false;if(typeof tvLockUI==='function')tvLockUI()}$('pp').classList.add('hid');document.querySelectorAll('.scr').forEach(e=>e.classList.add('hid'));
   if(id!=='play')$(id).classList.remove('hid');if(id==='lobby')lobbyUI.p=0;$('hud').style.display=id==='play'?'block':'none';walletUI();acctOnShow(id);vsUI(id);if(typeof bgmPause==='function'){if(id==='play')bgmPause();else bgmPlay()}if(typeof gmSync==='function')gmSync();if(typeof pubOnShow==='function')pubOnShow(id);if(typeof dcOnShow==='function')dcOnShow(id)}
 function go(id){
   if(id==='friends-back')id=tvMode?'tvgames':'menu'; // Back from Create / Join: Team Versus -> mini-game picker, other modes -> main menu
+  if(id==='tvs'&&typeof tvLocked==='function'&&tvLocked())id='menu'; // v111: locked on Android until level 10
   if(id==='tvs'||id==='tvgames'){tvMode=true;vsMode=false;ctfMode=false;swMode=false;id='tvgames'} // TEAM VERSUS: choose Basketball / Get the Flag first
   else if(id==='tvbb'){tvMode=true;vsMode=false;ctfMode=false;swMode=false;id='friends'} // Basketball chosen -> Create room / Join a game
   else if(id==='tvctf'||id==='ctf'){tvMode=true;vsMode=false;ctfMode=true;swMode=false;id='friends'} else if(id==='tvwire'){tvMode=true;vsMode=false;ctfMode=false;swMode=true;id='friends'} // Get the Flag chosen -> same Create room / Join a game
@@ -3402,9 +3424,14 @@ function rlvAdd(l){ // a level from the server -> true if it is new or changed
   const kind=rlvKind(l);if(kind!=='coop')return rxAdd(kind,REM_ID0+id,l.data,txt);
   let u0=Math.floor(Number(l.unlock))||0;if(l.data.cfAfter!==undefined&&l.data.cfAfter!==null&&String(l.data.cfAfter)!==''){const p=lvPosB(l.data.cfAfter);u0=p<0?0:p<CAMP_MAIN?p+1:CAMP_MAIN} // after THAT level (an extra level on this platform = after the last campaign level)
   if(l.data.space)u0=CAMP_MAIN; // v107: rocket (space) levels from the dashboard = after the last main level, like the built-in rockets
+  /* v111: cfBefore = shown right BEFORE that level (opens when the level before it is finished; before level 1 = open at once)
+           cfCat = name of a separate section on the Levels screen (all its levels open after the level cfCatAfter; empty = at once) */
+  const has=v=>v!==undefined&&v!==null&&String(v)!=='',cat=String(l.data.cfCat||'').trim().slice(0,30);let bef=false;
+  if(cat){u0=0;if(has(l.data.cfCatAfter)){const p=lvPosB(l.data.cfCatAfter);u0=p<0?0:p<CAMP_MAIN?p+1:CAMP_MAIN}}
+  else if(!l.data.space&&has(l.data.cfBefore)){const p=lvPosB(l.data.cfBefore);if(p>=0&&p<CAMP_MAIN){u0=p;bef=true}}
   const u=Math.max(0,Math.min(CAMP_MAIN,u0)),j=RLV.findIndex(r=>r.key===REM_ID0+id);
-  if(j<0){RLV.push({key:REM_ID0+id,unlock:u});CAMP_JSON.push(txt);return true}
-  RLV[j].unlock=u;if(CAMP_JSON[REM_BASE+j]!==txt){CAMP_JSON[REM_BASE+j]=txt;return true}return false}
+  if(j<0){RLV.push({key:REM_ID0+id,unlock:u,b:bef,cat});CAMP_JSON.push(txt);return true}
+  const ch=RLV[j].b!==bef||RLV[j].cat!==cat;RLV[j].unlock=u;RLV[j].b=bef;RLV[j].cat=cat;if(ch&&CAMP_JSON[REM_BASE+j]===txt)return true;if(CAMP_JSON[REM_BASE+j]!==txt){CAMP_JSON[REM_BASE+j]=txt;return true}return false}
 for(const l of XC.levels)try{rlvAdd(l)}catch(e){}
 /* v92: 4 levels were inserted at position 2 (ids 24-27). v98: coin level 0 + 01 before coin level 1 (ids 28-29) and key levels 1-4 after coin level 6 (ids 30-33).
    Saves, cloud saves, leaderboard records and the multiplayer level number keep these FIXED ids (older app versions stay compatible). In memory everything uses the position. */
@@ -3447,15 +3474,24 @@ const CAMP_OBJ=[];function campObj(i){return CAMP_OBJ[i]||(CAMP_OBJ[i]=JSON.pars
 /* v103: DISPLAY ORDER of the campaign = the built-in levels with every dashboard level placed right after its level (0 = at the end), all numbered 1, 2, 3 …
    Positions / ids / saves never change: only the menu order, the numbers, the names and "Next level" follow LV_ORD. Extra levels (Android, ads) keep ★1, ★2 … */
 const LV_ORD=[],LV_NUM=[];
-function lvOrdBuild(){LV_ORD.length=0;LV_NUM.length=0;const rem=RLV.map((r,j)=>({p:REM_BASE+j,u:r.unlock}));
-  for(let p=0;p<CAMP_MAIN;p++){LV_ORD.push(p);for(const r of rem)if(r.u===p+1)LV_ORD.push(r.p)}
-  for(const r of rem)if(!(r.u>=1&&r.u<=CAMP_MAIN))LV_ORD.push(r.p);
+const CATS=[],CAT_NUM=[],CAT_OF=[]; // v111: named sections from the dashboard: CATS = [{name, list:[positions]}], CAT_NUM[p] = number inside its section
+function lvOrdBuild(){LV_ORD.length=0;LV_NUM.length=0;CATS.length=0;CAT_NUM.length=0;CAT_OF.length=0;const all=RLV.map((r,j)=>({p:REM_BASE+j,u:r.unlock,b:!!r.b,cat:r.cat||''})),rem=all.filter(r=>!r.cat);
+  for(let p=0;p<CAMP_MAIN;p++){for(const r of rem)if(r.b&&r.u===p)LV_ORD.push(r.p);LV_ORD.push(p);for(const r of rem)if(!r.b&&r.u===p+1)LV_ORD.push(r.p)}
+  for(const r of rem)if(r.b?!(r.u>=0&&r.u<CAMP_MAIN):!(r.u>=1&&r.u<=CAMP_MAIN))LV_ORD.push(r.p);
   LV_ORD.forEach((p,k)=>{LV_NUM[p]=k+1});
-  for(let p=0;p<CAMP_JSON.length;p++)CAMP_NAMES[p]=LV_NUM[p]?'Level '+LV_NUM[p]:'Extra level '+(p-CAMP_MAIN+1)}
-const lvLabel=p=>LV_NUM[p]?String(LV_NUM[p]):'★'+(p-CAMP_MAIN+1);
-const lvShow=all=>{const a=LV_ORD.slice();if(all?EX_AVAIL:exOn())for(let p=CAMP_MAIN;p<REM_BASE;p++)a.push(p);return a};
-function lvNext(i){const k=LV_ORD.indexOf(i);let n=-1;if(k>=0)n=k+1<LV_ORD.length?LV_ORD[k+1]:(CAMP_MAIN<REM_BASE?CAMP_MAIN:-1);else if(i>=CAMP_MAIN&&i+1<REM_BASE)n=i+1;return n>=0&&lvOpen(n)?n:-1}
+  for(const r of all){if(!r.cat)continue;let c=CATS.find(x=>x.name.toLowerCase()===r.cat.toLowerCase());if(!c){c={name:r.cat,list:[]};CATS.push(c)}c.list.push(r.p);CAT_NUM[r.p]=c.list.length;CAT_OF[r.p]=c}
+  for(let p=0;p<CAMP_JSON.length;p++)CAMP_NAMES[p]=LV_NUM[p]?'Level '+LV_NUM[p]:CAT_OF[p]?CAT_OF[p].name+' '+CAT_NUM[p]:'Extra level '+(p-CAMP_MAIN+1)}
+const lvLabel=p=>LV_NUM[p]?String(LV_NUM[p]):CAT_NUM[p]?String(CAT_NUM[p]):'★'+(p-CAMP_MAIN+1);
+const lvShow=all=>{const a=LV_ORD.slice();if(all?EX_AVAIL:exOn())for(let p=CAMP_MAIN;p<REM_BASE;p++)a.push(p);for(const c of CATS)a.push(...c.list);return a};
+function lvNext(i){if(CAT_OF[i]){const L=CAT_OF[i].list,n=L[L.indexOf(i)+1];return n!==undefined&&lvOpen(n)?n:-1} // a section level: the next one of the same section
+  const k=LV_ORD.indexOf(i);let n=-1;if(k>=0)n=k+1<LV_ORD.length?LV_ORD[k+1]:(CAMP_MAIN<REM_BASE?CAMP_MAIN:-1);else if(i>=CAMP_MAIN&&i+1<REM_BASE)n=i+1;return n>=0&&lvOpen(n)?n:-1}
 lvOrdBuild();
+/* v111: ANDROID - Team Versus opens once the player has finished level 10 of the solo game (itch / Discord: always open).
+   Joining a friend's room with a code still works for everybody (Play Against Friends -> Join a Game: the room decides the mode). */
+const TV_LOCK_LV=10;
+function tvLvDone(){let n=0;for(let k=0;k<Math.min(TV_LOCK_LV,LV_ORD.length);k++)if(PROG.best[LV_ORD[k]]!==undefined)n++;return n}
+function tvLocked(){if(!SPC_NATIVE&&!window.TV_LOCK_TEST)return false;const p=LV_ORD[TV_LOCK_LV-1];return !(p!==undefined&&PROG.best[p]!==undefined)}
+function tvLockUI(){const l=$('tvlock');if(!l)return;const on=tvLocked();l.classList.toggle('hid',!on);l.parentElement.classList.toggle('tvlk',on)}
 /* v103: RED DOT on every open level the player has never started (skipped, or new). Saved per account: blobswing.lvseen = level ids. */
 const LVS_K='blobswing.lvseen';let LVS=null;
 function lvSeenLoad(){try{const v=JSON.parse(ACCT_LS.getItem(LVS_K)||'null');if(Array.isArray(v)){LVS=new Set(v.map(Number));return}}catch(e){}LVS=new Set(Object.keys(PROG.best).map(k=>lvKey(Number(k))));lvSeenSave()}
@@ -3567,6 +3603,7 @@ function renderLevels(){const g=$('lvgrid'),n=$('lvinfo');g.innerHTML='';recLoad
   $('lvback').classList.add('hid');n.textContent=LV_ORD.filter(lvOpen).length+' of '+LV_ORD.length+' levels unlocked'+(exOn()?' · '+EX_N+' extra levels':'');
   lvShow(1).forEach((i,di)=>{ // v107: extra levels always listed (locked = watch 5 ads) // v103: display order (dashboard levels inside the campaign), then the extra levels (Android, once unlocked)
     if(i===CAMP_MAIN){const h=document.createElement('div');h.className='lvsec';h.innerHTML='<span>★ EXTRA LEVELS ★</span>'+(exOn()?'':'<button type="button" class="lvexb">🎬 '+(EXS.ads>=5?'Claim them!':'Watch 5 ads to unlock · '+Math.min(5,EXS.ads)+' / 5')+'</button>');g.appendChild(h);const xb=h.querySelector('.lvexb');if(xb)xb.onclick=()=>{if(typeof window.exGo==='function')window.exGo()}}
+    if(CAT_OF[i]&&CAT_OF[i].list[0]===i){const h=document.createElement('div');h.className='lvsec';const s=document.createElement('span');s.className='notranslate';s.textContent='★ '+CAT_OF[i].name.toUpperCase()+' ★';h.appendChild(s);g.appendChild(h)} // v111: dashboard section (its own name)
     const b=document.createElement('button'),open=lvOpen(i),bt=PROG.best[i];
     b.className='lvb'+(open?'':' lock')+(open&&bt===undefined&&i===PROG.unlocked-1?' cur':'')+(i>=CAMP_MAIN&&i<REM_BASE?' ex':'');if(!open)b.setAttribute('aria-disabled','true');b.style.setProperty('--d',(.04+Math.min(di,16)*.045)+'s');
     const cv=document.createElement('canvas');cv.className='lvp';cv.width=176;cv.height=99;try{drawPreview(cv,campObj(i))}catch(e){}
@@ -3995,6 +4032,7 @@ document.querySelectorAll('.mgrid').forEach(function(grid){let busy=false;
     b.addEventListener('pointerleave',()=>{b.style.removeProperty('--ry');b.style.removeProperty('--rx')});
     b.addEventListener('click',e=>{if(busy)return;const w=b.parentElement;
       if(b.dataset.soon){const t=$('mtoast');w.classList.remove('nope');t.classList.remove('on');void w.offsetWidth;w.classList.add('nope');t.classList.add('on');blip(300,200,.18,'square',.08);return} // "Play against friends" is not built yet
+      if(b.dataset.mgo==='tvs'&&tvLocked()){const t=$('tvtoast');tvLockUI();t.textContent='🔒 Finish level 10 to unlock Team Versus ('+tvLvDone()+' / 10)';w.classList.remove('nope');t.classList.remove('on');void w.offsetWidth;w.classList.add('nope');t.classList.add('on');blip(300,200,.18,'square',.08);return} // v111: Android - Team Versus opens after level 10
       busy=true;w.classList.add('sel');grid.classList.add('leaving');spark(e,b);blip(520,980,.16,'triangle',.15);
       setTimeout(()=>{go(b.dataset.mgo);busy=false;grid.classList.remove('leaving');w.classList.remove('sel')},270)})});
 });
@@ -4591,10 +4629,18 @@ function swTick(dt){const b=$('swhow'),g=$('swguide');if(!b||!g)return;
 /* ---- menu ---- */
 function swBuildMax(box,vals){box.innerHTML='';vals.forEach(v=>{const b=document.createElement('button');b.className='num'+(TVS.max===v?' on':'');b.textContent=String(v);b.title='First to '+v;
   b.onclick=()=>{TVS.max=v;[...box.children].forEach((x,j)=>x.classList.toggle('on',vals[j]===v))};box.appendChild(b)})}
-function swBuildLvl(box){box.innerHTML='';SW_JSON_OBJ.forEach((L,i)=>{const b=document.createElement('button');b.className='num'+(TVS.lvl===i?' on':'');b.textContent=String(i+1);b.title=L.name;b.onclick=()=>{TVS.lvl=i;[...box.children].forEach((x,j)=>x.classList.toggle('on',j===i))};box.appendChild(b)})}
+/* v111: DISPLAY ORDER of the Swing Wire Ball levels. A dashboard level can sit before / after a built-in level (cfBefore / cfAfter = 'sw1'…'sw3')
+   or before / after another dashboard swing level ('dl' + its dashboard id). The buttons are numbered in this order; TVS.lvl stays the real index (same for every app version online). */
+function swOrd(){const o=SW_JSON_OBJ.slice(0,SW_BUILTIN).map((_,i)=>i),todo=RX.swing.map((x,j)=>({i:SW_BUILTIN+j,key:x.key,d:x.data||{}}));
+  const at=ref=>{ref=String(ref||'');let m=/^sw(\d+)$/.exec(ref);if(m)return o.indexOf(Number(m[1])-1);m=/^dl(\d+)$/.exec(ref);if(m){const t=todo.find(x=>x.key===REM_ID0+Number(m[1]))||RX.swing.map((x,j)=>({i:SW_BUILTIN+j,key:x.key})).find(x=>x.key===REM_ID0+Number(m[1]));return t?o.indexOf(t.i):-2}return -3};
+  for(let pass=0;pass<6&&todo.length;pass++)for(let k=0;k<todo.length;k++){const t=todo[k],bf=t.d.cfBefore,af=t.d.cfAfter,ref=bf!=null&&bf!==''?bf:af;
+    if(ref==null||ref===''){continue}const p=at(ref);if(p===-1&&pass<5)continue; // the level it refers to is not placed yet: next pass
+    if(p<0)o.push(t.i);else o.splice(bf!=null&&bf!==''?p:p+1,0,t.i);todo.splice(k--,1)}
+  for(const t of todo)o.push(t.i);return o}
+function swBuildLvl(box){box.innerHTML='';const O=swOrd();O.forEach((i,n)=>{const L=SW_JSON_OBJ[i];if(!L)return;const b=document.createElement('button');b.className='num'+(TVS.lvl===i?' on':'');b.textContent=String(n+1);b.title=L.name||'';b.dataset.i=i;b.onclick=()=>{TVS.lvl=i;[...box.children].forEach(x=>x.classList.toggle('on',Number(x.dataset.i)===i))};box.appendChild(b)})}
 function swUI(id){
   const cr=id==='create'&&tvMode&&swMode,box=$('tvmax'),tim=$('tvtim');if(!box)return;
-  const lb=$('swlvl'),ll=$('swlvlL');if(lb){lb.style.display=cr?'':'none';if(ll)ll.style.display=cr?'':'none';if(cr&&lb.children.length!==SW_JSON_OBJ.length)swBuildLvl(lb)} // Swing Wire Ball: pick the level (1 / 2 / 3)
+  const lb=$('swlvl'),ll=$('swlvlL');if(lb){lb.style.display=cr?'':'none';if(ll)ll.style.display=cr?'':'none';if(cr)swBuildLvl(lb)} // Swing Wire Ball: pick the level (1 / 2 / 3)
   if(id==='create'){const want=swMode?'w':'n',vals=swMode?[1,3,5]:[3,5,7,10];
     if(swUI.m!==want){if(!vals.includes(TVS.max))TVS.max=swMode?3:5;swBuildMax(box,vals);swUI.m=want}}
   if(tim){tim.style.display=cr?'none':'';if(tim.previousElementSibling)tim.previousElementSibling.style.display=cr?'none':''} // no match timer in this mode: the first team to the chosen score wins
@@ -4945,7 +4991,9 @@ function acctGsiReady(){const init=()=>{
   (NONCE.ready||Promise.resolve()).then(init,init)}
 (function(){if(location.protocol==='file:'||nativeGoogle()||window.IS_DISCORD)return;const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true; // (the app never loads Google's web sign-in)
   s.onload=acctGsiReady;s.onerror=()=>{ACCT_GSI_FAIL=true;if(scene==='login'||scene==='account')acctOnShow(scene)};document.head.appendChild(s)})();
+function dcSignFail(){window.DC_SIGN_FAIL=true;const g=$('aguest');if(g)g.classList.remove('hid')} // v111: sign-in failed -> "Play as Guest" appears
 async function acctDiscordSignIn(){ // Discord Activity only
+  const _note=window.acctNote;const acctNote=t=>{_note(t);if(t&&/failed|cancelled|not ready/i.test(t))dcSignFail()};
   const sdk=window.discordSdk;if(!sdk){acctNote('Discord is not ready – close the game and open it again.');return}
   acctNote('Opening Discord…');let code='';
   try{await window.discordReady;const r=await sdk.commands.authorize({client_id:'1574397539543814317',response_type:'code',state:'',prompt:'none',scope:['identify']});code=r&&r.code||''}
@@ -4993,7 +5041,8 @@ async function acctCred(resp){ // web (GIS) and Android (Credential Manager) bot
 function acctAsk(t,x,yes,no){setMsg('acqt',t);setMsg('acqx',x);acctAskYes=yes;acctAskNo=no;show('acconfirm')}
 function acctOnShow(id){
   acctChipUI();
-  if(id==='login'){$('aclogo').src=CHARS[myCh].src;$('alback').classList.toggle('hid',!ACCT_LS.chosen);acctRenderBtn($('acct-gb1'))}
+  if(id==='login'){$('aclogo').src=CHARS[myCh].src;$('alback').classList.toggle('hid',!ACCT_LS.chosen||(window.IS_DISCORD&&!(acctA&&acctA.mode==='discord')));
+    if(window.IS_DISCORD){$('aguest').classList.toggle('hid',!window.DC_SIGN_FAIL);const h=document.querySelector('#login .fhint');if(h)h.textContent='Connect your Discord account to play – your progress, coins and outfits are saved on it.'}acctRenderBtn($('acct-gb1'))}
   else if(id==='account'){
     acctAvatar($('acav'),acctA);$('acname').textContent=acctA?acctA.name:'Guest';
     $('acmail').textContent=acctA?(acctA.email||(acctA.mode==='discord'?'Discord account':'')):'Progress is saved on this device only. Sign in to keep it on your account.';
@@ -5014,7 +5063,7 @@ $('acout').onclick=()=>acctAsk('Sign out?','Your progress stays saved on this ac
 if(acctA&&sbGet())csSchedule(1200); // every start: merge this device with the cloud
 $('acyes').onclick=()=>acctAskYes&&acctAskYes();$('acno').onclick=()=>acctAskNo&&acctAskNo();
 acctChipUI();
-show(ACCT_LS.chosen?'menu':'login');requestAnimationFrame(loop);
+show((ACCT_LS.chosen&&!(window.IS_DISCORD&&!(acctA&&acctA.mode==='discord')))?'menu':'login');requestAnimationFrame(loop);
 </script>
 <!-- ================= FIRST-TIME PLAYER TUTORIAL (self-contained module) =================
  Runs the REAL game loop / physics / controls inside a tiny private level. Hooks into the game in exactly one place:
@@ -5088,7 +5137,7 @@ html.tutlight,html.tutlight body{background-color:#f5f9fc;background-image:linea
 try{if(typeof go!=='function'||typeof applyLevel0!=='function'||typeof restoreLevel!=='function'||typeof reset!=='function'||typeof shoulderOf!=='function'||typeof players==='undefined')return}catch(e){return}
 
 const KEY='blobswing.tutorial.v1';             // device-wide "tutorial finished" flag
-const ENTRY={single:1,friends:1,versus:1};     // the three menu entry points that get the tutorial
+const ENTRY={single:1,friends:1};     // the menu entry points that get the tutorial (v111: not Play Against Friends - its rounds are boat levels, the tutorial is not made for them)
 let memDone=false;                             // fallback when localStorage is unavailable (private mode…)
 
 /* ---------- persistence ---------- */
@@ -6022,7 +6071,7 @@ const W=[
 ['Daily gift ready: +3 coins for you! 🪙','الهدية اليومية جاهزة: +3 عملات لك! 🪙','Cadeau du jour prêt : +3 pièces pour toi ! 🪙'],
 ['The frogs miss you! Your free coins are still waiting 🐸','الضفادع اشتاقت إليك! عملاتك المجانية ما زالت في انتظارك 🐸','Les grenouilles s’ennuient de toi ! Tes pièces gratuites t’attendent encore 🐸'],
 /* in-game canvas */
-['GO!','انطلق!','GO !'],['BOMBS ×3','قنابل ×3','BOMBES ×3'],['SPEED ×2','سرعة ×2','VITESSE ×2'],['SHIELD','درع','BOUCLIER'],['BIG BOAT','قارب كبير','GROS BATEAU'],['POWER ×2','قوة ×2','FORCE ×2'],['WHIRLPOOL','دوامة','TOURBILLON'],['MINES','ألغام','MINES'],['VICTORY!','فوز!','VICTOIRE !'],['VICTORY','فوز','VICTOIRE'],['ALL PLAYERS MADE IT!','نجح كل اللاعبين!','TOUS LES JOUEURS ONT RÉUSSI !'],['LEVEL COMPLETE','اكتمل المستوى','NIVEAU TERMINÉ'],
+['GO!','انطلق!','GO !'],['BOMBS ×3','قنابل ×3','BOMBES ×3'],['SPEED ×2','سرعة ×2','VITESSE ×2'],['SHIELD','درع','BOUCLIER'],['BIG BOAT','قارب كبير','GROS BATEAU'],['POWER ×2','قوة ×2','FORCE ×2'],['WHIRLPOOL','دوامة','TOURBILLON'],['MINES','ألغام','MINES'],['Rounds','الجولات','Manches'],['Connect your Discord account to play – your progress, coins and outfits are saved on it.','اربط حساب Discord لتلعب – يُحفظ تقدّمك وعملاتك وملابسك عليه.','Connecte ton compte Discord pour jouer – ta progression, tes pièces et tes tenues y sont enregistrées.'],['⛵ Boat levels','⛵ مراحل القوارب','⛵ Niveaux bateau'],['🎲 Random','🎲 عشوائي','🎲 Aléatoire'],['VICTORY!','فوز!','VICTOIRE !'],['VICTORY','فوز','VICTOIRE'],['ALL PLAYERS MADE IT!','نجح كل اللاعبين!','TOUS LES JOUEURS ONT RÉUSSI !'],['LEVEL COMPLETE','اكتمل المستوى','NIVEAU TERMINÉ'],
 ['NEW BEST!','رقم قياسي جديد!','NOUVEAU RECORD !'],['S C O R E','النتيجة','S C O R E'],['SCORE','النتيجة','SCORE'],['TEAM VERSUS','مواجهة الفرق','ÉQUIPES'],['GET THE FLAG','التقط العلم','ATTRAPE LE DRAPEAU'],['SWING WIRE BALL','كرة السلك','BALLE SUR CÂBLE'],['BASKETBALL','كرة السلة','BASKET'],
 ['TOURNAMENT TIE!','تعادل في البطولة!','ÉGALITÉ AU TOURNOI !'],['TOURNAMENT WINNER!','بطل البطولة!','VAINQUEUR DU TOURNOI !'],['DISQUALIFIED!','مطرود!','DISQUALIFIÉ !'],['FOUL!','خطأ!','FAUTE !'],
 ['PERSONAL FOUL','خطأ شخصي','FAUTE PERSONNELLE'],['DEFEAT','خسارة','DÉFAITE'],['ON TARGET','على الهدف','CADRÉ'],['BLOCKED','مصدودة','BLOQUÉ'],['JUMP!','اقفز!','SAUTE !'],['GRAB!','أمسك!','AGRIPPE !'],
@@ -6137,6 +6186,7 @@ const P=[
 [/^(.+) is yours – you are wearing it now!$/,x=>T(x[1])+' أصبح لك – أنت ترتديه الآن!',x=>T(x[1])+' est à toi – tu le portes maintenant !'],
 [/^A gift for every player: (.+)!$/,x=>'هدية لكل اللاعبين: '+T(x[1])+'!',x=>'Un cadeau pour chaque joueur : '+T(x[1])+' !'],
 [/^Record: (.+) – ([\d.]+)s$/,x=>'الرقم القياسي: '+x[1]+' – '+x[2]+'ث',x=>'Record : '+x[1]+' – '+x[2]+'s'],
+[/^🔒 Finish level 10 to unlock Team Versus \((\d+) \/ 10\)$/,x=>'🔒 أكمل المرحلة 10 لفتح وضع الفرق ('+x[1]+' / 10)',x=>'🔒 Termine le niveau 10 pour débloquer Équipes ('+x[1]+' / 10)'],
 [/^🔒 After level (\d+)$/,x=>'🔒 بعد المستوى '+x[1],x=>'🔒 Après le niveau '+x[1]],
 [/^Until (.+)$/,x=>'حتى '+x[1],x=>'Jusqu’au '+x[1]],
 [/^Reason: (.*)$/,x=>'السبب: '+x[1],x=>'Raison : '+x[1]],
@@ -6676,7 +6726,17 @@ window.roomAd=function(){
 // a completed level = a victory in a LOCAL game (single player). Online rooms never get interstitials: an ad pauses the app and would freeze everyone's match.
 const oSV=window.startVictory;
 if(typeof oSV==='function')window.startVictory=function(){const was=!!vic;const r=oSV.apply(this,arguments);
-  try{if(!was&&vic&&net.role==='local'){S.completedLevelsCounter++;if(S.completedLevelsCounter%CFG.levelsPerInterstitial===0)S.pendingInterstitial=true}}catch(e){}return r};
+  try{if(!was&&vic&&net.role==='local')adLevelDone()}catch(e){}return r};
+/* v111: solo levels 1-3 = no ad; finishing level 4 = the first ad; after that one ad every 2 finished levels (counter kept on this device,
+   so closing the app does not reset it). The ad shows at the next transition: Next level / Menu / Levels on the win screen, or Quit in the pause menu. */
+const AD_K='cf.adlv';
+function adLevelDone(){const k=(typeof LV_ORD!=='undefined'&&!customLevel&&LV.list.length===CAMP_JSON.length)?LV_ORD.indexOf(LV.i):-1;
+  if(k>=0&&k<3)return;                                  // levels 1, 2, 3: never an ad
+  let n=0;try{n=Number(localStorage.getItem(AD_K))||0}catch(e){}
+  if(k===3){n=0;S.pendingInterstitial=true}             // level 4: first ad
+  else{n++;if(n>=2){n=0;S.pendingInterstitial=true}}    // then every 2 levels
+  try{localStorage.setItem(AD_K,String(n))}catch(e){}}
+window.adLevelDone=adLevelDone;
 // natural transitions: "Next level" / "Back to menu" on the victory screen (the ad shows first, the transition runs when it is closed)
 for(const [id,fnName] of [['vnext','victoryNext'],['vmenu','victoryMenu'],['vlevels','victoryLevels']]){const b=$a(id);if(!b)continue;
   b.onclick=async()=>{if(b._busy)return;b._busy=true;try{if(net.role==='local')await triggerTransitionInterstitial()}finally{b._busy=false}window[fnName]()}}
